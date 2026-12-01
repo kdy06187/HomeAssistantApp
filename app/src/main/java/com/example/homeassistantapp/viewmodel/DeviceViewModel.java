@@ -26,6 +26,7 @@ import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.PeriodRange;
 import com.example.homeassistantapp.view.TrendValues;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -430,6 +431,7 @@ public class DeviceViewModel extends ViewModel {
         }
     }
     public void deleteDevice(String deviceId) {
+        String deviceName = currentName(deviceId);
         beginLoading(deviceId);
 
         RetrofitClient.getApi().deleteDevice(new DeleteDeviceRequest(deviceId)).enqueue(new Callback<DeleteDeviceResponse>() {
@@ -437,13 +439,14 @@ public class DeviceViewModel extends ViewModel {
             public void onResponse(Call<DeleteDeviceResponse> call, Response<DeleteDeviceResponse> response) {
                 finishLoading(deviceId, null);
                 if (response.isSuccessful()) {
-                    showImportantNotice("기기를 삭제했습니다. 90일 안에 다시 등록하면 기록을 이어받습니다.");
+                    DeleteDeviceResponse body = response.body();
+                    showImportantNotice(DeleteNotice.deletedMessage(deviceName,
+                            body != null ? body.restorableUntil : null, ZoneId.systemDefault()));
                     forgetTileTrend(deviceId);
                     deviceDeleted.setValue(new OneTimeEvent<>(deviceId));
-                    DeleteDeviceResponse body = response.body();
                     if (body != null && body.needsDeviceReset()) {
                         deleteWarning.setValue(new OneTimeEvent<>(
-                                "앱에서는 삭제됐지만 기기 쪽 연결 해제에 실패했습니다. 기기를 초기화해 주세요."));
+                                "앱에서는 삭제됐지만 기기와의 연결은 끊지 못했어요. 기기를 초기화해 주세요."));
                     }
                     fetchDevices();
                     return;
@@ -451,7 +454,7 @@ public class DeviceViewModel extends ViewModel {
                 ApiError error = ApiError.from(response);
                 if (isDeviceGone(error)) {
                     // 이미 없거나 숨긴 기기: 사용자가 원한 결과는 이미 이뤄졌다.
-                    showNotice("이미 삭제된 기기입니다.");
+                    showNotice("이미 삭제된 기기예요. 목록을 새로 고칠게요.");
                     scheduleListRefresh();
                 } else {
                     showFailure("삭제 실패: ", error);

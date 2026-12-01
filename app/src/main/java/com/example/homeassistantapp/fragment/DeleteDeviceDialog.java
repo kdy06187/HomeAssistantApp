@@ -4,6 +4,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.example.homeassistantapp.dto.Device;
+import com.example.homeassistantapp.viewmodel.DeleteNotice;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
 import com.google.android.material.color.MaterialColors;
 
@@ -14,7 +15,7 @@ public final class DeleteDeviceDialog {
     public static void show(Fragment fragment, DeviceViewModel viewModel, Device device) {
         AlertDialog dialog = new AlertDialog.Builder(fragment.requireContext())
                 .setTitle("기기 삭제")
-                .setMessage("‘" + device.getName() + "’ 기기를 삭제할까요? 홈과 기기 목록에서 사라져요.")
+                .setMessage(DeleteNotice.confirmMessage(device.getName()))
                 .setPositiveButton("삭제", (d, which) -> viewModel.deleteDevice(device.getId()))
                 .setNegativeButton("취소", null)
                 .show();
