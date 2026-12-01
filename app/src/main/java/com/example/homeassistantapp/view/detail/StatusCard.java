@@ -20,11 +20,13 @@ public final class StatusCard {
     private final TextView chip;
     private final MaterialSwitch toggle;
     private final ImageButton refresh;
+    private final TextView hint;
 
     public StatusCard(View root, Listener listener) {
         chip = root.findViewById(R.id.tvDetailState);
         toggle = root.findViewById(R.id.switchDetail);
         refresh = root.findViewById(R.id.btnDetailRefresh);
+        hint = root.findViewById(R.id.tvDetailHint);
         // isPressed로 사용자 조작만 받으므로 bind의 setChecked가 명령을 다시 보내지 않는다.
         toggle.setOnCheckedChangeListener((button, isChecked) -> {
             if (button.isPressed()) listener.onToggle(isChecked);
@@ -40,5 +42,7 @@ public final class StatusCard {
         toggle.setContentDescription(tile.name + " 켜기");
         refresh.setVisibility(tile.showsRefresh ? View.VISIBLE : View.GONE);
         refresh.setContentDescription(tile.name + " 상태 새로고침");
+        hint.setVisibility(tile.hintText == null ? View.GONE : View.VISIBLE);
+        hint.setText(tile.hintText);
     }
 }

@@ -2,6 +2,7 @@ package com.example.homeassistantapp.view;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.example.homeassistantapp.dto.Device;
@@ -110,7 +111,7 @@ public class HomeTileTest {
     public void loadingAndKnownStates_haveNoRefreshButton() {
         assertFalse(HomeTile.of(device("MATTER", "LOADING")).showsRefresh);
         assertFalse(HomeTile.of(device("MATTER", "ON")).showsRefresh);
-        assertFalse(HomeTile.of(device("MATTER", "OFFLINE")).showsRefresh);
+        assertFalse(HomeTile.of(device("MATTER", "OFF")).showsRefresh);
     }
 
     @Test
@@ -217,5 +218,26 @@ public class HomeTileTest {
     public void noSchedule_descriptionIsChipText() {
         HomeTile tile = HomeTile.of(device("MATTER", "ON"));
         assertEquals(tile.chipText, tile.chipDescription);
+    }
+
+    @Test
+    public void offlineAndUnknown_showHintAndRefresh() {
+        HomeTile offline = HomeTile.of(device("MATTER", "OFFLINE"));
+        assertTrue(offline.showsRefresh);
+        assertEquals("기기가 응답하지 않아요. 전원과 Wi-Fi를 확인한 뒤 새로고침해 주세요.", offline.hintText);
+        HomeTile unknown = HomeTile.of(device("TCP_DIY", "UNKNOWN"));
+        assertTrue(unknown.showsRefresh);
+        assertEquals("상태를 확인하지 못했어요. 새로고침을 눌러 다시 확인해 주세요.", unknown.hintText);
+    }
+
+    @Test
+    public void normalStates_haveNoHint() {
+        for (String state : new String[]{"ON", "OFF", "LOADING"}) {
+            assertNull(state, HomeTile.of(device("MATTER", state)).hintText);
+        }
+        Device turning = device("MATTER", "OFFLINE");
+        turning.setPendingCommand("ON");
+        assertNull(HomeTile.of(turning).hintText);
+        assertFalse(HomeTile.of(turning).showsRefresh);
     }
 }

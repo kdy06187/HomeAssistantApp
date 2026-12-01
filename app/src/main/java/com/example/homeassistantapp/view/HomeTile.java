@@ -21,6 +21,8 @@ public final class HomeTile {
     public final boolean switchChecked;
     public final boolean switchEnabled;
     public final boolean showsRefresh;
+    /** 상세 상태 카드 아래 안내(오프라인·알 수 없음일 때만). 없으면 null. */
+    public final String hintText;
     public final boolean showsPower;
     public final String powerText;
     public final String metaText;
@@ -45,6 +47,7 @@ public final class HomeTile {
             switchChecked = false;
             switchEnabled = false;
             showsRefresh = false;
+            hintText = null;
             showsPower = false;
             powerText = NO_VALUE;
             metaText = "";
@@ -78,7 +81,14 @@ public final class HomeTile {
             switchEnabled = kind.canToggle;
         }
         switchVisible = true;
-        showsRefresh = pending == null && kind == DeviceStateLabel.Kind.UNKNOWN;
+        boolean offline = kind == DeviceStateLabel.Kind.OFFLINE;
+        boolean unknown = kind == DeviceStateLabel.Kind.UNKNOWN;
+        // 오프라인도 기기에 직접 다시 물을 수 있게 한다.
+        showsRefresh = pending == null && (offline || unknown);
+        if (pending != null) hintText = null;
+        else if (offline) hintText = "기기가 응답하지 않아요. 전원과 Wi-Fi를 확인한 뒤 새로고침해 주세요.";
+        else if (unknown) hintText = "상태를 확인하지 못했어요. 새로고침을 눌러 다시 확인해 주세요.";
+        else hintText = null;
         showsPower = matter && shown.power;
         powerText = matter && kind == DeviceStateLabel.Kind.ON ? watts(device.getActivePowerW()) : NO_VALUE;
         if (kind == DeviceStateLabel.Kind.OFFLINE) {
