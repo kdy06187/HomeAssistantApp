@@ -17,9 +17,10 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.homeassistantapp.R;
 import com.example.homeassistantapp.dto.Device;
+import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.DeviceAdapter;
 import com.example.homeassistantapp.view.DeviceOrder;
-import com.example.homeassistantapp.view.ListScreenState;
+import com.example.homeassistantapp.view.ListStateViews;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
@@ -121,16 +122,17 @@ public class DeviceFragment extends Fragment {
         });
         touchHelper.attachToRecyclerView(recyclerView);
 
-        View loadFailedView = view.findViewById(R.id.loadFailedView);
-        view.findViewById(R.id.btnLoadFailedRetry).setOnClickListener(v -> {
+        ExtendedFloatingActionButton fabAddDevice = view.findViewById(R.id.fabAddDevice);
+        ListStateViews listState = new ListStateViews(view, fabAddDevice, requireActivity(), () -> {
             swipeRefreshLayout.setRefreshing(true);
             viewModel.fetchDevices();
-        });
-        Runnable renderState = () -> loadFailedView.setVisibility(
-                ListScreenState.of(viewModel.getDeviceList().getValue(),
-                        Boolean.TRUE.equals(viewModel.getListLoadFailed().getValue())) == ListScreenState.LOAD_FAILED
-                        ? View.VISIBLE : View.GONE);
+        }, () -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
+        Runnable renderState = () -> listState.render(viewModel.getDeviceList().getValue(),
+                Boolean.TRUE.equals(viewModel.getListLoadFailed().getValue()),
+                RetrofitClient.getConnectionState().getValue());
+        renderState.run();
         viewModel.getListLoadFailed().observe(getViewLifecycleOwner(), failed -> renderState.run());
+        RetrofitClient.getConnectionState().observe(getViewLifecycleOwner(), kind -> renderState.run());
 
         viewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
             if (swipeRefreshLayout.isRefreshing()) {
@@ -160,7 +162,6 @@ public class DeviceFragment extends Fragment {
         });
 
         viewModel.fetchDevices();
-        ExtendedFloatingActionButton fabAddDevice = view.findViewById(R.id.fabAddDevice);
         fabAddDevice.setOnClickListener(v -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
         // 등록 중에는 새 등록 대신 진행 화면을 연다(서버도 동시에 1개만 받는다).
         viewModel.getCommissionStatus().observe(getViewLifecycleOwner(),

@@ -16,9 +16,10 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.homeassistantapp.R;
 import com.example.homeassistantapp.dto.Device;
+import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.DeviceOrder;
 import com.example.homeassistantapp.view.HomeTile;
-import com.example.homeassistantapp.view.ListScreenState;
+import com.example.homeassistantapp.view.ListStateViews;
 import com.example.homeassistantapp.view.HomeTileAdapter;
 import com.example.homeassistantapp.view.TileConfig;
 import com.example.homeassistantapp.view.TileConfigStore;
@@ -82,27 +83,18 @@ public class HomeFragment extends Fragment {
         viewModel.getListRequestFinished().observe(getViewLifecycleOwner(), done -> swipeRefresh.setRefreshing(false));
 
         ExtendedFloatingActionButton fab = view.findViewById(R.id.fabHomeAddDevice);
-        View emptyView = view.findViewById(R.id.emptyHome);
-        View emptyAdd = view.findViewById(R.id.btnEmptyAddDevice);
         fab.setOnClickListener(v -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
-        emptyAdd.setOnClickListener(v -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
 
-        View loadFailedView = view.findViewById(R.id.loadFailedView);
-        view.findViewById(R.id.btnLoadFailedRetry).setOnClickListener(v -> {
+        ListStateViews listState = new ListStateViews(view, fab, requireActivity(), () -> {
             swipeRefresh.setRefreshing(true);
             viewModel.fetchDevices(true);
-        });
-        Runnable renderState = () -> {
-            ListScreenState state = ListScreenState.of(viewModel.getDeviceList().getValue(),
-                    Boolean.TRUE.equals(viewModel.getListLoadFailed().getValue()));
-            emptyView.setVisibility(state == ListScreenState.EMPTY ? View.VISIBLE : View.GONE);
-            loadFailedView.setVisibility(state == ListScreenState.LOAD_FAILED ? View.VISIBLE : View.GONE);
-            // 빈 상태·실패 화면에는 자기 버튼이 있다.
-            boolean ownButton = state == ListScreenState.EMPTY || state == ListScreenState.LOAD_FAILED;
-            fab.setVisibility(ownButton ? View.GONE : View.VISIBLE);
-        };
+        }, () -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
+        Runnable renderState = () -> listState.render(viewModel.getDeviceList().getValue(),
+                Boolean.TRUE.equals(viewModel.getListLoadFailed().getValue()),
+                RetrofitClient.getConnectionState().getValue());
         renderState.run();
         viewModel.getListLoadFailed().observe(getViewLifecycleOwner(), failed -> renderState.run());
+        RetrofitClient.getConnectionState().observe(getViewLifecycleOwner(), kind -> renderState.run());
 
         viewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
             swipeRefresh.setRefreshing(false);
