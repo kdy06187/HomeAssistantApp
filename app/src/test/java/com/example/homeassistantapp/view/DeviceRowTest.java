@@ -21,7 +21,7 @@ public class DeviceRowTest {
 
     @Test
     public void tcpDiy_hasReadableTypeLabel() {
-        assertEquals("직접 연결 (TCP_DIY)", DeviceRow.of(HomeTileTest.device("TCP_DIY", "ON")).typeLabel);
+        assertEquals("직접 연결 기기", DeviceRow.of(HomeTileTest.device("TCP_DIY", "ON")).typeLabel);
         assertEquals("ZIGBEE", DeviceRow.typeLabel("ZIGBEE"));
         assertEquals("", DeviceRow.typeLabel(null));
     }

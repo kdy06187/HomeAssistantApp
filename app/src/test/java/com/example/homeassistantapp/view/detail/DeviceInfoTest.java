@@ -28,7 +28,7 @@ public class DeviceInfoTest {
     @Test
     public void tcpDiy_showsIp() {
         DeviceInfo info = DeviceInfo.of(device("TCP_A1B2C3D4E5F6", "TCP_DIY", "192.168.0.7"));
-        assertEquals("종류  직접 연결 (TCP_DIY)", info.typeLine);
+        assertEquals("종류  직접 연결 기기 (TCP_DIY)", info.typeLine);
         assertEquals("IP 주소  192.168.0.7", info.ipLine);
     }
 

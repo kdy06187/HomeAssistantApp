@@ -46,7 +46,7 @@ API 기준은 `docs/api-contract.md`(서버 원본 v2.0 사본, 첫 줄에 원�
 
 **공유 상태.** 모든 Fragment가 `requireActivity()` 범위의 `DeviceViewModel` 하나를 함께 씁니다. 여기서 비롯되는 특성은 다음과 같습니다.
 - 목록은 홈이 `onStart`마다 `fetchDevices(true)`(Matter 기기 전력 포함)로, 기기 탭이 `fetchDevices()`로 받습니다. 한 번도 받지 못하고 실패하면 두 탭 모두 "불러오지 못함" 화면(`ListScreenState`)을 보입니다.
-- 안내는 `MainActivity`가 `notice`(`OneTimeEvent`로 감싼 `Notice`)를 관찰해 Snackbar로 한 번만 띄웁니다(중요 안내는 8초 + "확인"). Toast는 쓰지 않습니다(`NoToastTest`). 통신 실패·토큰 오류는 토스트 대신 화면 위 연결 배너(`ConnectionBanner`), 제어 실패는 Snackbar + 다시 시도(`ControlFailure`)로 알립니다.
+- 안내는 `MainActivity`가 `notice`(`OneTimeEvent`로 감싼 `Notice`)를 관찰해 Snackbar로 한 번만 띄웁니다(중요 안내는 8초 + "확인"). Toast는 쓰지 않습니다(`NoToastTest`). 통신 실패·토큰 오류는 이 안내 대신 화면 위 연결 배너(`ConnectionBanner`), 제어 실패는 Snackbar + 다시 시도(`ControlFailure`)로 알립니다.
 - 연결 상태는 `ConnectionState` 한 객체(정상·닿지 않음·토큰 오류, 1회 안내 플래그, 클라이언트 세대 번호)가 갖고, `ConnectionStateInterceptor`가 모든 응답으로 갱신합니다. 토큰 오류는 설정을 저장하거나 2xx를 받을 때까지 유지됩니다.
 
 **기기 상태 갱신.** `DeviceViewModel.updateDevice()`는 `Device`를 직접 수정한 뒤 같은 목록을 다시 내보냅니다. 따라서 상태가 바뀔 때마다 모든 옵저버가 다시 실행됩니다. `Device.state`에는 서버 값(`ON`, `OFF`, `OFFLINE` 등)과 클라이언트 전용 값 `LOADING`이 들어가고, 제어 중에는 `pendingCommand`("켜는 중…")도 씁니다. 진행 중 요청 수는 `PendingStates`가 셉니다. 목록을 새로 받아도 진행 중 기기의 `LOADING`·`pendingCommand`와 등록 중 임시 항목(id `TEMP_PAIRING`, `isPairing = true`)을 이어 붙이므로, 기기를 순회하며 API를 호출하는 코드는 이 임시 항목을 건너뛰어야 합니다.

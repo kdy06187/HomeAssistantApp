@@ -33,7 +33,7 @@ public final class DeviceRow {
 
     static String typeLabel(String type) {
         if ("MATTER".equals(type)) return "Matter";
-        if ("TCP_DIY".equals(type)) return "직접 연결 (TCP_DIY)";
+        if ("TCP_DIY".equals(type)) return "직접 연결 기기";
         return type == null ? "" : type;
     }
 }
