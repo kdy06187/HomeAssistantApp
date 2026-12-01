@@ -93,10 +93,8 @@ public class ScheduledCommandsTest {
     }
 
     @Test
-    public void secondsLeftRoundsUpAndStopsAtZero() {
-        assertEquals(45, ScheduledCommands.secondsLeft(45_000L, 0L));
-        assertEquals(1, ScheduledCommands.secondsLeft(200L, 0L));
-        assertEquals(0, ScheduledCommands.secondsLeft(0L, 0L));
-        assertEquals(0, ScheduledCommands.secondsLeft(0L, 5_000L));
+    public void cancelledMessage() {
+        assertEquals("꺼짐 예약을 취소했어요.", ScheduledCommands.cancelledMessage("OFF"));
+        assertEquals("켜짐 예약을 취소했어요.", ScheduledCommands.cancelledMessage("ON"));
     }
 }

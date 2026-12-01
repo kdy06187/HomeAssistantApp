@@ -20,6 +20,8 @@ import java.util.Map;
 
 /** 홈 2열 타일. 값은 HomeTile이 정하고 여기서는 그리기만 한다. */
 public class HomeTileAdapter extends RecyclerView.Adapter<HomeTileAdapter.TileViewHolder> {
+    // 예약 남은 초만 바뀔 때 칩 글자만 고치라는 표시(타일 전체를 다시 그리지 않음).
+    private static final Object PAYLOAD_SCHEDULE = new Object();
 
     public interface Listener {
         void onToggle(Device device, boolean turnOn);
@@ -48,6 +50,13 @@ public class HomeTileAdapter extends RecyclerView.Adapter<HomeTileAdapter.TileVi
         notifyDataSetChanged();
     }
 
+    /** 1초 타이머에서 부른다. 예약이 있는 타일만 칩을 고친다. */
+    public void refreshScheduled() {
+        for (int i = 0; i < devices.size(); i++) {
+            if (devices.get(i).getScheduledCommand() != null) notifyItemChanged(i, PAYLOAD_SCHEDULE);
+        }
+    }
+
     /** GridLayoutManager.SpanSizeLookup용. 2칸 타일은 한 줄을 다 쓴다. */
     public int spanAt(int position) {
         if (position < 0 || position >= devices.size()) return 1;
@@ -67,6 +76,17 @@ public class HomeTileAdapter extends RecyclerView.Adapter<HomeTileAdapter.TileVi
     }
 
     @Override
+    public void onBindViewHolder(@NonNull TileViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.contains(PAYLOAD_SCHEDULE) && payloads.size() == 1) {
+            HomeTile tile = tileAt(position);
+            StateChip.apply(holder.state, tile.chipText, tile.tone);
+            holder.state.setContentDescription(tile.chipDescription);
+            return;
+        }
+        onBindViewHolder(holder, position);
+    }
+
+    @Override
     public void onBindViewHolder(@NonNull TileViewHolder holder, int position) {
         Device device = devices.get(position);
         HomeTile tile = tileAt(position);
@@ -77,7 +97,7 @@ public class HomeTileAdapter extends RecyclerView.Adapter<HomeTileAdapter.TileVi
         });
         holder.refresh.setOnClickListener(v -> listener.onRefresh(device));
         holder.main.setClickable(tile.opensDetail);
-        holder.main.setContentDescription(tile.opensDetail ? tile.name + ", " + tile.chipText + ", 상세 열기" : null);
+        holder.main.setContentDescription(tile.opensDetail ? tile.name + ", " + tile.chipDescription + ", 상세 열기" : null);
         holder.main.setOnClickListener(tile.opensDetail ? v -> listener.onOpen(device) : null);
     }
 
@@ -102,6 +122,7 @@ public class HomeTileAdapter extends RecyclerView.Adapter<HomeTileAdapter.TileVi
     private static void bindLook(TileViewHolder holder, HomeTile tile, TrendValues trend) {
         holder.name.setText(tile.name);
         StateChip.apply(holder.state, tile.chipText, tile.tone);
+        holder.state.setContentDescription(tile.chipDescription);
 
         // 다시 그릴 때 이전 리스너가 setChecked에 반응하지 않도록 먼저 뗀다.
         holder.toggle.setOnCheckedChangeListener(null);

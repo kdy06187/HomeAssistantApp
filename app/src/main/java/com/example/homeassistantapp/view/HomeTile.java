@@ -1,5 +1,7 @@
 package com.example.homeassistantapp.view;
 
+import android.os.SystemClock;
+
 import com.example.homeassistantapp.dto.Device;
 
 import java.util.List;
@@ -12,6 +14,8 @@ public final class HomeTile {
     public final String name;
     public final boolean pairing;
     public final String chipText;
+    /** TalkBack이 읽을 칩 설명. 예약 중에는 10초 단위로만 바뀐다. */
+    public final String chipDescription;
     public final DeviceStateLabel.Tone tone;
     public final boolean switchVisible;
     public final boolean switchChecked;
@@ -26,7 +30,7 @@ public final class HomeTile {
     /** 추이선 자리를 보일지. 선 값은 따로 받는다. */
     public final boolean showsTrend;
 
-    private HomeTile(Device device, TileConfig config) {
+    private HomeTile(Device device, TileConfig config, long nowMs) {
         name = device.getName();
         TileConfig shown = config.effectiveFor(device.getType());
         pairing = DeviceOrder.isPairing(device);
@@ -35,6 +39,7 @@ public final class HomeTile {
 
         if (pairing) {
             chipText = "등록 중…";
+            chipDescription = chipText;
             tone = DeviceStateLabel.Tone.OFF;
             switchVisible = false;
             switchChecked = false;
@@ -50,14 +55,24 @@ public final class HomeTile {
         }
 
         String pending = device.getPendingCommand();
+        String scheduled = device.getScheduledCommand();
         if (pending != null) {
             // 응답이 올 때까지 사용자가 고른 위치에 두고 잠근다(되돌아갔다 다시 바뀌는 깜빡임 방지).
             chipText = "ON".equals(pending) ? "켜는 중…" : "끄는 중…";
+            chipDescription = chipText;
             tone = DeviceStateLabel.Tone.WARNING;
             switchChecked = "ON".equals(pending);
             switchEnabled = false;
+        } else if (scheduled != null && (kind == DeviceStateLabel.Kind.ON || kind == DeviceStateLabel.Kind.OFF)) {
+            // 예약된 쪽에 스위치를 두고, 반대로 누르면 반대 명령으로 예약을 취소한다.
+            chipText = ScheduleLabel.chipText(scheduled, device.getScheduledDueAtMs(), nowMs);
+            chipDescription = ScheduleLabel.description(scheduled, device.getScheduledDueAtMs(), nowMs);
+            tone = DeviceStateLabel.Tone.WARNING;
+            switchChecked = "ON".equals(scheduled);
+            switchEnabled = true;
         } else {
             chipText = kind.text;
+            chipDescription = chipText;
             tone = kind.tone;
             switchChecked = kind == DeviceStateLabel.Kind.ON;
             switchEnabled = kind.canToggle;
@@ -80,11 +95,17 @@ public final class HomeTile {
 
     /** 꾸미기 설정 없이(기본값) 만든다. 상세 화면처럼 타일 모양과 상관없는 곳에서 쓴다. */
     public static HomeTile of(Device device) {
-        return new HomeTile(device, TileConfig.DEFAULT);
+        return of(device, TileConfig.DEFAULT);
     }
 
     public static HomeTile of(Device device, TileConfig config) {
-        return new HomeTile(device, config == null ? TileConfig.DEFAULT : config);
+        // 예약이 있을 때만 시계를 읽는다(단위 테스트는 시각을 직접 넘긴다).
+        long now = device.getScheduledCommand() == null ? 0L : SystemClock.elapsedRealtime();
+        return of(device, config, now);
+    }
+
+    public static HomeTile of(Device device, TileConfig config, long nowMs) {
+        return new HomeTile(device, config == null ? TileConfig.DEFAULT : config, nowMs);
     }
 
     /** 목록을 받았는데 기기가 하나도 없을 때만 빈 화면. 아직 못 받았으면(null) 빈 화면을 보이지 않는다. */

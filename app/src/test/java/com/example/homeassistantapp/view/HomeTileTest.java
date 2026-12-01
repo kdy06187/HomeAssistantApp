@@ -164,4 +164,58 @@ public class HomeTileTest {
         Device d = device("MATTER", "ON");
         assertEquals(HomeTile.of(d).metaText, HomeTile.of(d, null).metaText);
     }
+
+    @Test
+    public void scheduledOff_countsDownWithSwitchAtTarget() {
+        Device d = device("TCP_DIY", "ON");
+        d.setScheduled("OFF", 45_000L);
+        HomeTile tile = HomeTile.of(d, null, 7_000L);
+        assertEquals("약 38초 뒤 꺼짐", tile.chipText);
+        assertEquals("꺼짐 예약, 약 40초 남음", tile.chipDescription);
+        assertEquals(DeviceStateLabel.Tone.WARNING, tile.tone);
+        assertFalse(tile.switchChecked);
+        // 반대로 누르면 ON을 보내 예약을 취소한다.
+        assertTrue(tile.switchEnabled);
+    }
+
+    @Test
+    public void scheduledPastDue_waitsForCheck() {
+        Device d = device("TCP_DIY", "ON");
+        d.setScheduled("OFF", 45_000L);
+        assertEquals("꺼지는 중…", HomeTile.of(d, null, 46_000L).chipText);
+    }
+
+    @Test
+    public void scheduledOn_showsTurningOn() {
+        Device d = device("TCP_DIY", "OFF");
+        d.setScheduled("ON", 10_000L);
+        HomeTile tile = HomeTile.of(d, null, 0L);
+        assertEquals("약 10초 뒤 켜짐", tile.chipText);
+        assertTrue(tile.switchChecked);
+    }
+
+    @Test
+    public void requestInFlightWinsOverSchedule() {
+        Device d = device("TCP_DIY", "LOADING");
+        d.setScheduled("OFF", 45_000L);
+        d.setPendingCommand("ON");
+        HomeTile tile = HomeTile.of(d, null, 0L);
+        assertEquals("켜는 중…", tile.chipText);
+        assertFalse(tile.switchEnabled);
+    }
+
+    @Test
+    public void offlineOrCheckingHidesSchedule() {
+        Device d = device("TCP_DIY", "OFFLINE");
+        d.setScheduled("OFF", 45_000L);
+        assertEquals("오프라인", HomeTile.of(d, null, 0L).chipText);
+        d.setState("LOADING");
+        assertEquals("확인 중…", HomeTile.of(d, null, 0L).chipText);
+    }
+
+    @Test
+    public void noSchedule_descriptionIsChipText() {
+        HomeTile tile = HomeTile.of(device("MATTER", "ON"));
+        assertEquals(tile.chipText, tile.chipDescription);
+    }
 }

@@ -21,6 +21,8 @@ import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.DeviceAdapter;
 import com.example.homeassistantapp.view.DeviceOrder;
 import com.example.homeassistantapp.view.ListStateViews;
+import com.example.homeassistantapp.view.ScheduleLabel;
+import com.example.homeassistantapp.view.ScheduleTicker;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
@@ -35,6 +37,7 @@ public class DeviceFragment extends Fragment {
     // 드래그 중에 상태 갱신으로 목록을 다시 그리면 끌던 항목이 사라진다. 끝난 뒤 마지막 목록을 그린다.
     private boolean dragging;
     private List<Device> deferredDevices;
+    private ScheduleTicker ticker;
 
     @Nullable
     @Override
@@ -84,6 +87,9 @@ public class DeviceFragment extends Fragment {
             }
         });
         recyclerView.setAdapter(adapter);
+        ticker = new ScheduleTicker(() -> {
+            if (!dragging) adapter.refreshScheduled();
+        });
 
         touchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
                 ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
@@ -145,6 +151,7 @@ public class DeviceFragment extends Fragment {
             } else {
                 showDevices(devices);
             }
+            ticker.update(isResumed() && ScheduleLabel.anyScheduled(devices));
             if (isManualRefresh) {
                 for (Device device : devices) {
                     if (!"TEMP_PAIRING".equals(device.getId()) && !device.isPairing()) {
@@ -182,4 +189,16 @@ public class DeviceFragment extends Fragment {
                 .apply();
     }
 
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        ticker.update(ScheduleLabel.anyScheduled(viewModel.getDeviceList().getValue()));
+    }
+
+    @Override
+    public void onPause() {
+        ticker.stop();
+        super.onPause();
+    }
 }

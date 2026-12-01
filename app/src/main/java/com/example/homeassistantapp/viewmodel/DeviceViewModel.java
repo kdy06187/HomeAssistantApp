@@ -224,7 +224,12 @@ public class DeviceViewModel extends ViewModel {
                 updateDevice(targetId, device -> device.setPendingCommand(null));
                 switch (outcome) {
                     case DONE:
+                        ScheduledCommands.Entry cancelled = scheduled.get(targetId);
                         clearScheduled(targetId);
+                        // 대기 중인 OFF에 ON을 보내면 서버가 예약을 취소하고 바로 실행한다.
+                        if (cancelled != null && !command.equals(cancelled.command)) {
+                            showNotice(ScheduledCommands.cancelledMessage(cancelled.command));
+                        }
                         finishLoading(targetId, body != null ? body.state : null);
                         break;
                     case ACCEPTED:

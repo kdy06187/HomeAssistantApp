@@ -77,9 +77,8 @@ final class ScheduledCommands {
         return who + " 아직 " + ("OFF".equals(command) ? "켜져" : "꺼져") + " 있어요. 예약이 취소됐을 수 있어요.";
     }
 
-    /** 남은 초(올림, 0 아래로 내려가지 않음). 0.2초 남으면 1초. */
-    static long secondsLeft(long dueAtMs, long nowMs) {
-        long ms = dueAtMs - nowMs;
-        return ms <= 0 ? 0 : (ms + 999) / 1000;
+    /** 예약 중 반대 명령이 바로 성공했을 때. */
+    static String cancelledMessage(String command) {
+        return ("OFF".equals(command) ? "꺼짐" : "켜짐") + " 예약을 취소했어요.";
     }
 }

@@ -34,6 +34,7 @@ public final class StatusCard {
 
     public void bind(HomeTile tile) {
         StateChip.apply(chip, tile.chipText, tile.tone);
+        chip.setContentDescription(tile.chipDescription);
         toggle.setChecked(tile.switchChecked);
         toggle.setEnabled(tile.switchEnabled);
         toggle.setContentDescription(tile.name + " 켜기");

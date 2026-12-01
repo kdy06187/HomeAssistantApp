@@ -20,6 +20,8 @@ import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.DeviceOrder;
 import com.example.homeassistantapp.view.HomeTile;
 import com.example.homeassistantapp.view.ListStateViews;
+import com.example.homeassistantapp.view.ScheduleLabel;
+import com.example.homeassistantapp.view.ScheduleTicker;
 import com.example.homeassistantapp.view.HomeTileAdapter;
 import com.example.homeassistantapp.view.TileConfig;
 import com.example.homeassistantapp.view.TileConfigStore;
@@ -36,6 +38,7 @@ public class HomeFragment extends Fragment {
     private DeviceViewModel viewModel;
     private HomeTileAdapter adapter;
     private TileConfigStore tileConfigs;
+    private ScheduleTicker ticker;
 
     @Nullable
     @Override
@@ -70,6 +73,7 @@ public class HomeFragment extends Fragment {
             }
         });
         recyclerView.setAdapter(adapter);
+        ticker = new ScheduleTicker(adapter::refreshScheduled);
         grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
@@ -103,6 +107,7 @@ public class HomeFragment extends Fragment {
             List<Device> ordered = sorted(devices);
             Map<String, TileConfig> configs = configsFor(ordered);
             adapter.setDevices(ordered, configs);
+            ticker.update(isResumed() && ScheduleLabel.anyScheduled(devices));
             viewModel.fetchTileTrends(trendDeviceIds(ordered, configs));
         });
 
@@ -111,6 +116,18 @@ public class HomeFragment extends Fragment {
         // 등록 중에는 새 등록 대신 진행 화면을 연다(서버도 동시에 1개만 받는다).
         viewModel.getCommissionStatus().observe(getViewLifecycleOwner(),
                 status -> fab.setText(status != null && status.isActive() ? "등록 진행 보기" : "기기 추가"));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        ticker.update(ScheduleLabel.anyScheduled(viewModel.getDeviceList().getValue()));
+    }
+
+    @Override
+    public void onPause() {
+        ticker.stop();
+        super.onPause();
     }
 
     @Override

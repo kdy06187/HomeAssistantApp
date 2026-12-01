@@ -23,6 +23,7 @@ import java.util.List;
 
 /** 기기 탭 목록: 순서 핸들 · 이름·종류·상태 칩 · 삭제 버튼. */
 public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceViewHolder> {
+    private static final Object PAYLOAD_SCHEDULE = new Object();
 
     public interface Listener {
         void onOpen(Device device);
@@ -49,6 +50,13 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
         return deviceList;
     }
 
+    /** 1초 타이머에서 부른다. 예약이 있는 줄만 칩을 고친다. */
+    public void refreshScheduled() {
+        for (int i = 0; i < deviceList.size(); i++) {
+            if (deviceList.get(i).getScheduledCommand() != null) notifyItemChanged(i, PAYLOAD_SCHEDULE);
+        }
+    }
+
     /** 드래그 중 한 칸 이동. 등록 중 임시 항목 자리로는 옮기지 않는다. */
     public boolean move(int from, int to) {
         if (from < 0 || to < 0 || from >= deviceList.size() || to >= deviceList.size()) return false;
@@ -65,6 +73,17 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
         return new DeviceViewHolder(view);
     }
 
+    @Override
+    public void onBindViewHolder(@NonNull DeviceViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.contains(PAYLOAD_SCHEDULE) && payloads.size() == 1) {
+            DeviceRow row = DeviceRow.of(deviceList.get(position));
+            StateChip.apply(holder.state, row.chipText, row.tone);
+            holder.state.setContentDescription(row.chipDescription);
+            return;
+        }
+        onBindViewHolder(holder, position);
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public void onBindViewHolder(@NonNull DeviceViewHolder holder, int position) {
@@ -74,6 +93,7 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
         holder.name.setText(row.name);
         holder.type.setText(row.typeLabel);
         StateChip.apply(holder.state, row.chipText, row.tone);
+        holder.state.setContentDescription(row.chipDescription);
         holder.progress.setVisibility(row.pairing ? View.VISIBLE : View.GONE);
 
         holder.handle.setVisibility(row.editable ? View.VISIBLE : View.INVISIBLE);
@@ -92,7 +112,7 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
         holder.delete.setOnClickListener(row.editable ? v -> listener.onDelete(device) : null);
 
         holder.main.setClickable(row.editable);
-        holder.main.setContentDescription(row.name + ", " + row.typeLabel + ", " + row.chipText
+        holder.main.setContentDescription(row.name + ", " + row.typeLabel + ", " + row.chipDescription
                 + (row.editable ? ", 상세 열기" : ""));
         holder.main.setOnClickListener(row.editable ? v -> listener.onOpen(device) : null);
 
