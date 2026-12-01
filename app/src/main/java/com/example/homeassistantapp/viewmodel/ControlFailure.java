@@ -23,6 +23,13 @@ public final class ControlFailure {
         return reason == null || reason.isEmpty() ? head : head + " " + reason;
     }
 
+    /** 받침이 있으면 "이", 없으면 "가". 한글이 아니면 "이(가)". */
+    static String subjectParticle(String word) {
+        String objective = objectParticle(word);
+        if (objective.length() > 1) return "이(가)";
+        return "을".equals(objective) ? "이" : "가";
+    }
+
     /** 마지막 글자에 받침이 있으면 "을", 없으면 "를". 한글이 아니면(영문·숫자) 둘 다 쓴다. */
     static String objectParticle(String word) {
         char last = word.charAt(word.length() - 1);

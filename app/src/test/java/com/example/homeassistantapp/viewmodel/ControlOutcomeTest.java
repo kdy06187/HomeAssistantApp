@@ -51,8 +51,16 @@ public class ControlOutcomeTest {
 
     @Test
     public void acceptedMessage() {
-        assertEquals("명령을 받았어요. 약 45초 뒤 꺼져요.", ControlOutcome.acceptedMessage("OFF", 45));
-        assertEquals("명령을 받았어요. 약 3초 뒤 켜져요.", ControlOutcome.acceptedMessage("ON", 3));
-        assertEquals("명령을 받았어요. 잠시 뒤 실행돼요.", ControlOutcome.acceptedMessage(null, null));
+        assertEquals("‘작업 컴퓨터’를 약 45초 뒤 끌게요. 그 전에 다시 켜면 취소돼요.",
+                ControlOutcome.acceptedMessage("작업 컴퓨터", "OFF", 45, false));
+        assertEquals("‘거실 전등’을 약 3초 뒤 켤게요.", ControlOutcome.acceptedMessage("거실 전등", "ON", 3, false));
+        assertEquals("기기를 잠시 뒤 끌게요. 그 전에 다시 켜면 취소돼요.", ControlOutcome.acceptedMessage(null, "OFF", null, false));
+        assertEquals("명령을 받았어요. 잠시 뒤 실행돼요.", ControlOutcome.acceptedMessage("PC", null, null, false));
+    }
+
+    @Test
+    public void acceptedMessage_sameCommandAgain_showsRemaining() {
+        assertEquals("이미 끄기로 했어요. 약 20초 남았어요.", ControlOutcome.acceptedMessage("PC", "OFF", 20, true));
+        assertEquals("이미 켜기로 했어요. 잠시 뒤 실행돼요.", ControlOutcome.acceptedMessage("PC", "ON", null, true));
     }
 }
