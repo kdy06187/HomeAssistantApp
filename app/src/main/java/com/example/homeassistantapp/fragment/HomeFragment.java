@@ -1,7 +1,6 @@
 package com.example.homeassistantapp.fragment;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,156 +10,146 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.ItemTouchHelper;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.homeassistantapp.R;
 import com.example.homeassistantapp.dto.Device;
-import com.example.homeassistantapp.view.DashboardAdapter;
+import com.example.homeassistantapp.view.DeviceOrder;
+import com.example.homeassistantapp.view.HomeTile;
+import com.example.homeassistantapp.view.ListScreenState;
+import com.example.homeassistantapp.view.HomeTileAdapter;
+import com.example.homeassistantapp.view.TileConfig;
+import com.example.homeassistantapp.view.TileConfigStore;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
+/** 홈: 기기마다 타일 하나(2열). 순서는 기기 탭에서 정한 device_order를 따른다. */
 public class HomeFragment extends Fragment {
     private DeviceViewModel viewModel;
-    private DashboardAdapter adapter;
+    private HomeTileAdapter adapter;
+    private TileConfigStore tileConfigs;
 
-    private Set<String> requestedChartIds = new HashSet<>();
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_home, container, false);
+        return inflater.inflate(R.layout.fragment_home, container, false);
+    }
 
-        RecyclerView recyclerView = view.findViewById(R.id.recyclerViewDashboard);
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-
-        adapter = new DashboardAdapter(new DashboardAdapter.OnDeviceControlListener() {
-            @Override
-            public void onToggle(String deviceId, boolean isChecked) {
-                String command = isChecked ? "ON" : "OFF";
-                viewModel.controlDevice(deviceId, command);
-            }
-            @Override
-            public void onRefreshDevice(String deviceId) {
-                viewModel.syncDeviceState(deviceId,true);
-            }
-            @Override
-            public void onRefreshChart(String deviceId) {
-                viewModel.fetchDeviceEnergyHistory(deviceId);
-            }
-            @Override
-            public void onRefreshEnergy(String deviceId) {
-                viewModel.fetchDeviceEnergy(deviceId);
-            }
-        });
-        recyclerView.setAdapter(adapter);
-
-        ItemTouchHelper.SimpleCallback touchHelperCallback = new ItemTouchHelper.SimpleCallback(
-                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) { // 위아래 드래그만, 스와이프 없음
-
-            @Override
-            public boolean isLongPressDragEnabled() {
-                return !adapter.isAnyDeviceEditing();
-            }
-            @Override
-            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
-                int fromPosition = viewHolder.getAdapterPosition();
-                int toPosition = target.getAdapterPosition();
-
-                adapter.moveItem(fromPosition, toPosition);
-                return true;
-            }
-
-            @Override
-            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
-                // 스와이프는 쓰지 않는다.
-            }
-
-            @Override
-            public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
-                super.clearView(recyclerView, viewHolder);
-
-                List<Device> currentList = adapter.getCurrentList();
-                viewModel.updateDeviceOrder(currentList);
-
-                SharedPreferences prefs = requireActivity().getSharedPreferences("DashboardPrefs", Context.MODE_PRIVATE);
-                StringBuilder orderString = new StringBuilder();
-                for (Device device : currentList) {
-                    orderString.append(device.getId()).append(",");
-                }
-                // "id1,id2,id3," 형태로 저장
-                prefs.edit().putString("device_order", orderString.toString()).apply();
-            }
-        };
-
-        new ItemTouchHelper(touchHelperCallback).attachToRecyclerView(recyclerView);
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
         // DeviceFragment와 같은 ViewModel을 쓰도록 Activity 범위로 가져온다.
         viewModel = new ViewModelProvider(requireActivity()).get(DeviceViewModel.class);
 
-        viewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
-            if (devices != null) {
-                SharedPreferences prefs = requireActivity().getSharedPreferences("DashboardPrefs", Context.MODE_PRIVATE);
-                String savedOrder = prefs.getString("device_order", "");
+        RecyclerView recyclerView = view.findViewById(R.id.recyclerViewDashboard);
+        GridLayoutManager grid = new GridLayoutManager(getContext(), 2);
+        recyclerView.setLayoutManager(grid);
+        tileConfigs = new TileConfigStore(requireContext());
+        adapter = new HomeTileAdapter(new HomeTileAdapter.Listener() {
+            @Override
+            public void onToggle(Device device, boolean turnOn) {
+                viewModel.controlDevice(device.getId(), turnOn ? "ON" : "OFF");
+            }
 
-                List<Device> sortedList = new ArrayList<>(devices);
+            @Override
+            public void onRefresh(Device device) {
+                viewModel.syncDeviceState(device.getId(), true);
+            }
 
-                if (!savedOrder.isEmpty()) {
-                    List<String> orderList = Arrays.asList(savedOrder.split(","));
-
-                    Collections.sort(sortedList, (d1, d2) -> {
-                        int index1 = orderList.indexOf(d1.getId());
-                        int index2 = orderList.indexOf(d2.getId());
-
-                        // 순서표에 없는 새 기기는 맨 뒤로
-                        if (index1 == -1) index1 = Integer.MAX_VALUE;
-                        if (index2 == -1) index2 = Integer.MAX_VALUE;
-
-                        return Integer.compare(index1, index2);
-                    });
-                }
-
-                adapter.setDeviceList(sortedList);
-
-                for (Device device : sortedList) {
-                    // MATTER 기기는 차트 기록을 한 번만 자동 요청한다.
-                    if(!"TEMP_PAIRING".equals(device.getId()) && !device.isPairing()) {
-                        if (device.getType().equals("MATTER") && device.getPowerInfo() != null && device.getEnergyLogs() == null) {
-                            if (!requestedChartIds.contains(device.getId())) {
-                                requestedChartIds.add(device.getId());
-                                viewModel.fetchDeviceEnergyHistory(device.getId());
-                            }
-                        }
-                    }
-                }
+            @Override
+            public void onOpen(Device device) {
+                DeviceDetailFragment.open(requireActivity(), device.getId());
+            }
+        });
+        recyclerView.setAdapter(adapter);
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                return adapter.spanAt(position);
             }
         });
 
-        return view;
+        SwipeRefreshLayout swipeRefresh = view.findViewById(R.id.swipeRefreshHome);
+        swipeRefresh.setOnRefreshListener(() -> viewModel.fetchDevices(true));
+        // 성공이면 목록이, 실패면 요청 끝 신호가 온다. 어느 쪽이든 당겨서 새로고침 표시를 끈다.
+        viewModel.getListRequestFinished().observe(getViewLifecycleOwner(), done -> swipeRefresh.setRefreshing(false));
+
+        ExtendedFloatingActionButton fab = view.findViewById(R.id.fabHomeAddDevice);
+        View emptyView = view.findViewById(R.id.emptyHome);
+        View emptyAdd = view.findViewById(R.id.btnEmptyAddDevice);
+        fab.setOnClickListener(v -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
+        emptyAdd.setOnClickListener(v -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
+
+        View loadFailedView = view.findViewById(R.id.loadFailedView);
+        view.findViewById(R.id.btnLoadFailedRetry).setOnClickListener(v -> {
+            swipeRefresh.setRefreshing(true);
+            viewModel.fetchDevices(true);
+        });
+        Runnable renderState = () -> {
+            ListScreenState state = ListScreenState.of(viewModel.getDeviceList().getValue(),
+                    Boolean.TRUE.equals(viewModel.getListLoadFailed().getValue()));
+            emptyView.setVisibility(state == ListScreenState.EMPTY ? View.VISIBLE : View.GONE);
+            loadFailedView.setVisibility(state == ListScreenState.LOAD_FAILED ? View.VISIBLE : View.GONE);
+            // 빈 상태·실패 화면에는 자기 버튼이 있다.
+            boolean ownButton = state == ListScreenState.EMPTY || state == ListScreenState.LOAD_FAILED;
+            fab.setVisibility(ownButton ? View.GONE : View.VISIBLE);
+        };
+        renderState.run();
+        viewModel.getListLoadFailed().observe(getViewLifecycleOwner(), failed -> renderState.run());
+
+        viewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
+            swipeRefresh.setRefreshing(false);
+            renderState.run();
+            if (devices == null) return;
+            List<Device> ordered = sorted(devices);
+            Map<String, TileConfig> configs = configsFor(ordered);
+            adapter.setDevices(ordered, configs);
+            viewModel.fetchTileTrends(trendDeviceIds(ordered, configs));
+        });
+
+        viewModel.getTileTrends().observe(getViewLifecycleOwner(), adapter::setTrends);
+
+        // 등록 중에는 새 등록 대신 진행 화면을 연다(서버도 동시에 1개만 받는다).
+        viewModel.getCommissionStatus().observe(getViewLifecycleOwner(),
+                status -> fab.setText(status != null && status.isActive() ? "등록 진행 보기" : "기기 추가"));
     }
+
     @Override
-    public void onResume() {
-        super.onResume();
+    public void onStart() {
+        super.onStart();
+        // 홈이 시작 탭이므로 들어올 때마다(상세에서 돌아올 때 포함) 목록과 전력을 새로 받는다.
+        viewModel.fetchDevices(true);
+    }
 
-        // 화면에 돌아올 때마다 전력값과 차트를 새로 고친다.
-        List<Device> currentDevices = viewModel.getDeviceList().getValue();
-        if (currentDevices != null) {
-            for (Device device : currentDevices) {
-                if(!"TEMP_PAIRING".equals(device.getId()) && !device.isPairing()) {
-                    if (device.getType().equals("MATTER") && device.getPowerInfo() != null) {
-                        viewModel.fetchDeviceEnergy(device.getId());
-
-                        if (device.getEnergyLogs() != null) {
-                            viewModel.fetchDeviceEnergyHistory(device.getId());
-                        }
-                    }
-                }
-            }
+    /** 설정은 홈에 들어올 때마다 새로 읽으므로, 꾸미기 화면에서 바꾸고 돌아오면 바로 반영된다. */
+    private Map<String, TileConfig> configsFor(List<Device> devices) {
+        Map<String, TileConfig> result = new HashMap<>();
+        for (Device device : devices) {
+            if (!DeviceOrder.isPairing(device)) result.put(device.getId(), tileConfigs.load(device.getId()));
         }
+        return result;
+    }
+
+    /** 추이선을 켠 Matter 기기만 E7을 묻는다. */
+    private static List<String> trendDeviceIds(List<Device> devices, Map<String, TileConfig> configs) {
+        List<String> ids = new ArrayList<>();
+        for (Device device : devices) {
+            if (HomeTile.of(device, configs.get(device.getId())).showsTrend) ids.add(device.getId());
+        }
+        return ids;
+    }
+
+    private List<Device> sorted(List<Device> devices) {
+        String saved = requireContext()
+                .getSharedPreferences(DeviceOrder.PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(DeviceOrder.KEY_ORDER, "");
+        return DeviceOrder.sort(devices, saved);
     }
 }

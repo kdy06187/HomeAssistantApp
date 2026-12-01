@@ -3,10 +3,11 @@ package com.example.homeassistantapp.api;
 import android.service.controls.Control;
 
 import com.example.homeassistantapp.dto.AddDeviceRequest;
-import com.example.homeassistantapp.dto.AddDeviceResponse;
+import com.example.homeassistantapp.dto.CommissionJobResponse;
 import com.example.homeassistantapp.dto.ControlRequest;
 import com.example.homeassistantapp.dto.ControlResponse;
 import com.example.homeassistantapp.dto.DeleteDeviceRequest;
+import com.example.homeassistantapp.dto.DeleteDeviceResponse;
 import com.example.homeassistantapp.dto.DeviceListResponse;
 import com.example.homeassistantapp.dto.DeviceStateResponse;
 import com.example.homeassistantapp.dto.EnergyLog;
@@ -29,9 +30,12 @@ public interface HomeAssistantApi {
     @POST("/api/control")
     Call<ControlResponse> controlDevice(@Body ControlRequest request);
     @POST("/api/commission")
-    Call<AddDeviceResponse> addDevice(@Body AddDeviceRequest request);
+    Call<CommissionJobResponse> addDevice(@Body AddDeviceRequest request);
+
+    @GET("/api/commission/{jobId}")
+    Call<CommissionJobResponse> getCommissionJob(@Path("jobId") String jobId);
     @POST("/api/devices/delete")
-    Call<ControlResponse> deleteDevice(@Body DeleteDeviceRequest request);
+    Call<DeleteDeviceResponse> deleteDevice(@Body DeleteDeviceRequest request);
     @GET("/api/devices/{deviceId}/state")
     Call<DeviceStateResponse> getDeviceState(@Path("deviceId") String deviceId
             , @Query("isManualRefresh") boolean isManualRefresh);
@@ -39,4 +43,8 @@ public interface HomeAssistantApi {
     Call<EnergyResponse> getDeviceEnergy(@Path("deviceId") String deviceId);
     @GET("/api/devices/{id}/energy/history")
     Call<EnergyLogResponse> getDeviceEnergyHistory(@Path("id") String deviceId);
+    /** 집계 모드. from·to는 +09:00 날짜 "YYYY-MM-DD", period는 day/week/month. */
+    @GET("/api/devices/{id}/energy/history")
+    Call<EnergyLogResponse> getDeviceEnergySummary(@Path("id") String deviceId, @Query("from") String from,
+                                                   @Query("to") String to, @Query("period") String period);
 }

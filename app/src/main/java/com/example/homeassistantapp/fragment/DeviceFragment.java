@@ -1,20 +1,16 @@
 package com.example.homeassistantapp.fragment;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.Spinner;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -22,22 +18,29 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.example.homeassistantapp.R;
 import com.example.homeassistantapp.dto.Device;
 import com.example.homeassistantapp.view.DeviceAdapter;
+import com.example.homeassistantapp.view.DeviceOrder;
+import com.example.homeassistantapp.view.ListScreenState;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
-import java.util.ArrayList;
 import java.util.List;
 
+/** 기기 탭: 목록 관리(상태·종류·삭제·순서). 순서는 홈 타일에도 그대로 쓰인다. */
 public class DeviceFragment extends Fragment {
     private DeviceViewModel viewModel;
     private DeviceAdapter adapter;
+    private ItemTouchHelper touchHelper;
     private boolean isManualRefresh = true;
+    // 드래그 중에 상태 갱신으로 목록을 다시 그리면 끌던 항목이 사라진다. 끝난 뒤 마지막 목록을 그린다.
+    private boolean dragging;
+    private List<Device> deferredDevices;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_device, container, false);
     }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -52,89 +55,130 @@ public class DeviceFragment extends Fragment {
             isManualRefresh = true;
         });
 
-        adapter = new DeviceAdapter();
-        recyclerView.setAdapter(adapter);
-        adapter.setOnDeviceLongClickListener(device -> showDeviceDeleteDialog(device));
+        adapter = new DeviceAdapter(new DeviceAdapter.Listener() {
+            @Override
+            public void onOpen(Device device) {
+                DeviceDetailFragment.open(requireActivity(), device.getId());
+            }
 
+            @Override
+            public void onDelete(Device device) {
+                DeleteDeviceDialog.show(DeviceFragment.this, viewModel, device);
+            }
+
+            @Override
+            public void onCustomize(Device device) {
+                TileCustomizeSheet.open(getChildFragmentManager(), device.getId());
+            }
+
+            @Override
+            public void onStartDrag(RecyclerView.ViewHolder holder) {
+                touchHelper.startDrag(holder);
+            }
+
+            @Override
+            public void onMoveBy(RecyclerView.ViewHolder holder, int delta) {
+                int from = holder.getBindingAdapterPosition();
+                if (adapter.move(from, from + delta)) saveOrder();
+            }
+        });
+        recyclerView.setAdapter(adapter);
+
+        touchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+            @Override
+            public boolean isLongPressDragEnabled() {
+                return false; // 핸들로만 끈다
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder from,
+                                  @NonNull RecyclerView.ViewHolder to) {
+                return adapter.move(from.getBindingAdapterPosition(), to.getBindingAdapterPosition());
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+                // 스와이프는 쓰지 않는다.
+            }
+
+            @Override
+            public void onSelectedChanged(@Nullable RecyclerView.ViewHolder holder, int actionState) {
+                super.onSelectedChanged(holder, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) dragging = true;
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder holder) {
+                super.clearView(rv, holder);
+                dragging = false;
+                saveOrder();
+                if (deferredDevices != null) {
+                    showDevices(deferredDevices);
+                    deferredDevices = null;
+                }
+            }
+        });
+        touchHelper.attachToRecyclerView(recyclerView);
+
+        View loadFailedView = view.findViewById(R.id.loadFailedView);
+        view.findViewById(R.id.btnLoadFailedRetry).setOnClickListener(v -> {
+            swipeRefreshLayout.setRefreshing(true);
+            viewModel.fetchDevices();
+        });
+        Runnable renderState = () -> loadFailedView.setVisibility(
+                ListScreenState.of(viewModel.getDeviceList().getValue(),
+                        Boolean.TRUE.equals(viewModel.getListLoadFailed().getValue())) == ListScreenState.LOAD_FAILED
+                        ? View.VISIBLE : View.GONE);
+        viewModel.getListLoadFailed().observe(getViewLifecycleOwner(), failed -> renderState.run());
 
         viewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
-            if (devices != null) {
-                adapter.setDevices(devices);
-            }
             if (swipeRefreshLayout.isRefreshing()) {
                 swipeRefreshLayout.setRefreshing(false);
+            }
+            renderState.run();
+            if (devices == null) return;
+            if (dragging) {
+                deferredDevices = devices;
+            } else {
+                showDevices(devices);
             }
             if (isManualRefresh) {
                 for (Device device : devices) {
                     if (!"TEMP_PAIRING".equals(device.getId()) && !device.isPairing()) {
-                        viewModel.syncDeviceState(device.getId(),isManualRefresh);
+                        viewModel.syncDeviceState(device.getId(), isManualRefresh);
                     }
                 }
                 isManualRefresh = false; // 상태 갱신이 목록을 다시 내보내도 반복 요청하지 않게
             }
         });
-        // 토스트 표시는 MainActivity가 한다. 여기서는 실패 응답에도 새로고침 표시를 끄기 위해 관찰한다.
-        viewModel.getToastMessage().observe(getViewLifecycleOwner(), event -> {
+        // 목록 요청이 실패해도 새로고침 표시를 끈다(성공은 목록 관찰에서 끈다).
+        viewModel.getListRequestFinished().observe(getViewLifecycleOwner(), done -> {
             if (swipeRefreshLayout.isRefreshing()) {
                 swipeRefreshLayout.setRefreshing(false);
             }
         });
 
         viewModel.fetchDevices();
-        FloatingActionButton fabAddDevice = view.findViewById(R.id.fabAddDevice);
-        fabAddDevice.setOnClickListener(v -> showAddDeviceDialog());
+        ExtendedFloatingActionButton fabAddDevice = view.findViewById(R.id.fabAddDevice);
+        fabAddDevice.setOnClickListener(v -> CommissionProgressFragment.openAddOrProgress(requireActivity()));
+        // 등록 중에는 새 등록 대신 진행 화면을 연다(서버도 동시에 1개만 받는다).
+        viewModel.getCommissionStatus().observe(getViewLifecycleOwner(),
+                status -> fabAddDevice.setText(status != null && status.isActive() ? "등록 진행 보기" : "기기 추가"));
     }
-    private void showAddDeviceDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
-        builder.setTitle("새로운 기기 추가");
 
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_device, null);
-        builder.setView(dialogView);
-
-        Spinner spinnerProtocol = dialogView.findViewById(R.id.spinnerProtocol);
-        EditText editDeviceName = dialogView.findViewById(R.id.editDeviceName);
-        EditText editPayload = dialogView.findViewById(R.id.editPayload);
-
-        Spinner spinnerDriver = dialogView.findViewById(R.id.spinnerDriver);
-
-        builder.setPositiveButton("등록", (dialog, which) -> {
-            String type = spinnerProtocol.getSelectedItem().toString();
-            String name = editDeviceName.getText().toString();
-            String payload = editPayload.getText().toString();
-
-            String[] driverValues = getResources().getStringArray(R.array.driver_value_array);
-            int selectedDriverIndex = spinnerDriver.getSelectedItemPosition();
-            int driverTypeInt = Integer.parseInt(driverValues[selectedDriverIndex]);
-            List<Integer> driverTypes = new ArrayList<>();
-            if (driverTypeInt > 0) {
-                driverTypes.add(driverTypeInt);
-            }
-            if(!name.isEmpty()){
-                SharedPreferences prefs = requireActivity().getSharedPreferences("HomeAssistantPrefs", Context.MODE_PRIVATE);
-                String ssid = prefs.getString("WIFI_SSID", "");
-                String password = prefs.getString("WIFI_PASSWORD", "");
-
-                if (ssid.isEmpty()) {
-                    Toast.makeText(getContext(), "설정 탭에서 와이파이를 먼저 설정해주세요.", Toast.LENGTH_LONG).show();
-                    return;
-                }
-                viewModel.addDevice(type, name, payload, ssid, password,driverTypes);
-            } else {
-                Toast.makeText(getContext(), "정보를 모두 입력해주세요.", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        builder.setNegativeButton("취소", (dialog, which) -> dialog.dismiss());
-        builder.show();
+    private void showDevices(List<Device> devices) {
+        String saved = requireContext()
+                .getSharedPreferences(DeviceOrder.PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(DeviceOrder.KEY_ORDER, "");
+        adapter.setDevices(DeviceOrder.sort(devices, saved));
     }
-    private void showDeviceDeleteDialog(Device device) {
-        new AlertDialog.Builder(getContext())
-                .setTitle("기기 삭제")
-                .setMessage("정말 [" + device.getName() + "] 기기를 삭제하시겠습니까?")
-                .setPositiveButton("삭제", (dialog, which) -> {
-                    viewModel.deleteDevice(device.getId());
-                })
-                .setNegativeButton("취소", null)
-                .show();
+
+    private void saveOrder() {
+        requireContext().getSharedPreferences(DeviceOrder.PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(DeviceOrder.KEY_ORDER, DeviceOrder.serialize(adapter.getDevices()))
+                .apply();
     }
+
 }

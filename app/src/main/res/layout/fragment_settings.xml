@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F6F8"> <!-- 상용 앱 특유의 차분한 라이트 그레이 배경 -->
+    android:background="?android:attr/colorBackground">
 
     <!-- 상단 앱바 (타이틀) -->
     <com.google.android.material.appbar.AppBarLayout
@@ -17,7 +17,7 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:title="설정"
-            app:titleTextColor="#1D1D1D" />
+            app:titleTextColor="?attr/colorOnSurface" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -33,6 +33,42 @@
             android:paddingTop="12dp"
             android:paddingBottom="40dp">
 
+            <!-- 토큰이 저장된 적 없는 첫 실행에만 보인다. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardFirstRun"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="처음 설정하기"
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="4dp"
+                        android:text="1. 서버 IP와 포트를 입력해요.\n2. 서버에서 받은 API 토큰을 입력해요.\n3. 연결 테스트가 성공하면 저장하고 시작해요."
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:textSize="16sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- ==============================
                  1. 홈어시스턴트 서버 설정
                  ============================== -->
@@ -40,8 +76,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="로컬 서버 연결"
-                android:textColor="#5F6368"
-                android:textSize="13sp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="14sp"
                 android:textStyle="bold"
                 android:layout_marginStart="4dp"
                 android:layout_marginBottom="8dp"/>
@@ -52,17 +88,18 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="#E0E0E0"
+                app:strokeColor="?attr/colorOutlineVariant"
                 android:layout_marginBottom="28dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:background="#FFFFFF"
+                    android:background="?attr/colorSurfaceContainer"
                     android:padding="20dp">
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilServerIp"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -82,10 +119,11 @@
 
                             android:drawableStart="@drawable/ic_router"
                             android:drawablePadding="12dp"
-                            android:drawableTint="#9AA0A6"/>
+                            android:drawableTint="?attr/colorOnSurfaceVariant"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilServerPort"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -105,7 +143,7 @@
                             android:maxLines="1"
                             android:drawableStart="@drawable/ic_settings"
                             android:drawablePadding="12dp"
-                            android:drawableTint="#9AA0A6"/>
+                            android:drawableTint="?attr/colorOnSurfaceVariant"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- 힌트는 토큰 저장 여부에 따라 SettingsFragment가 바꾼다. 값은 가리고 눈 아이콘으로만 확인한다. -->
@@ -116,6 +154,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:hint="API 토큰"
+                        app:endIconContentDescription="토큰 보기"
                         app:endIconMode="password_toggle"
                         app:boxCornerRadiusTopStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -128,10 +167,11 @@
                             android:layout_height="wrap_content"
                             android:inputType="textPassword"
                             android:importantForAutofill="no"
+                            android:saveEnabled="false"
                             android:maxLines="1"
                             android:drawableStart="@drawable/ic_lock"
                             android:drawablePadding="12dp"
-                            android:drawableTint="#9AA0A6"/>
+                            android:drawableTint="?attr/colorOnSurfaceVariant"/>
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -143,8 +183,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="기기 등록 네트워크 (2.4GHz 권장)"
-                android:textColor="#5F6368"
-                android:textSize="13sp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="14sp"
                 android:textStyle="bold"
                 android:layout_marginStart="4dp"
                 android:layout_marginBottom="8dp"/>
@@ -155,21 +195,23 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="#E0E0E0"
+                app:strokeColor="?attr/colorOutlineVariant"
                 android:layout_marginBottom="32dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:background="#FFFFFF"
+                    android:background="?attr/colorSurfaceContainer"
                     android:padding="20dp">
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilWifiSsid"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="와이파이 이름 (SSID)"
+                        app:helperText="기기는 2.4GHz Wi-Fi에만 연결돼요. 5GHz 이름은 쓰지 마세요."
                         app:boxCornerRadiusTopStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
@@ -183,15 +225,17 @@
                             android:maxLines="1"
                             android:drawableStart="@drawable/ic_wifi"
                             android:drawablePadding="12dp"
-                            android:drawableTint="#9AA0A6"/>
+                            android:drawableTint="?attr/colorOnSurfaceVariant"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilWifiPassword"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:hint="비밀번호"
+                        app:endIconContentDescription="비밀번호 보기"
                         app:endIconMode="password_toggle"
                         app:boxCornerRadiusTopStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -203,13 +247,36 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textPassword"
+                            android:importantForAutofill="no"
+                            android:saveEnabled="false"
                             android:maxLines="1"
                             android:drawableStart="@drawable/ic_lock"
                             android:drawablePadding="12dp"
-                            android:drawableTint="#9AA0A6"/>
+                            android:drawableTint="?attr/colorOnSurfaceVariant"/>
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <!-- 저장하지 않고 입력한 주소·토큰으로 서버에 한 번 물어본다. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTestConnection"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:text="연결 테스트"
+                android:textSize="16sp"
+                app:cornerRadius="14dp" />
+
+            <TextView
+                android:id="@+id/textTestResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:textSize="14sp"
+                android:visibility="gone" />
 
             <!-- 저장 버튼 -->
             <com.google.android.material.button.MaterialButton
@@ -219,8 +286,7 @@
                 android:text="변경사항 저장"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:cornerRadius="14dp"
-                app:backgroundTint="#0066FF" /> <!-- 상용 앱에서 자주 쓰는 신뢰감 있는 블루 -->
+                app:cornerRadius="14dp" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
