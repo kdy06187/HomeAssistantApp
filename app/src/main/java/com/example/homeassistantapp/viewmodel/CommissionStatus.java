@@ -25,6 +25,7 @@ public final class CommissionStatus {
     public final boolean restored;
     /** 서버 오류 code(E8 error.code 또는 E3 오류 본문). 통신 실패면 null */
     public final String errorCode;
+    /** 서버 원문. 화면 문구는 errorCode로 정하고, 이 값은 디버깅용으로만 들고 있다. */
     public final String serverMessage;
     /** E3 거절일 때의 HTTP 코드. 통신 실패면 0 */
     public final int httpCode;

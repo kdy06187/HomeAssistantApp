@@ -78,26 +78,26 @@ public final class CommissionInputValidator {
     }
 
     private static Result checkPayload(String protocolType, String raw, String serverHost) {
-        if (hasControlChar(raw)) return Result.fail(Field.PAYLOAD, "페어링 코드·서버 IP에 줄바꿈 같은 제어 문자를 쓸 수 없습니다.");
+        if (hasControlChar(raw)) return Result.fail(Field.PAYLOAD, "페어링 코드·서버 IP에는 줄바꿈 같은 제어 문자를 쓸 수 없어요.");
         if ("MATTER".equals(protocolType)) return matterPayload(raw);
         if ("TCP_DIY".equals(protocolType)) return tcpPayload(raw, serverHost);
-        return Result.fail(Field.TYPE, "알 수 없는 프로토콜입니다.");
+        return Result.fail(Field.TYPE, "알 수 없는 기기 종류예요.");
     }
 
     /** 설정 화면에서도 저장 전에 쓴다. 공백·따옴표는 허용하고 제어 문자와 길이만 막는다. */
     public static String checkWifi(String ssid, String password) {
         String s = ssid == null ? "" : ssid;
         String p = password == null ? "" : password;
-        if (hasControlChar(s) || hasControlChar(p)) return "Wi-Fi 이름·비밀번호에 줄바꿈 같은 제어 문자를 쓸 수 없습니다.";
-        if (utf8Length(s) > SSID_MAX_BYTES) return "Wi-Fi 이름이 너무 깁니다(최대 32바이트, 한글은 글자당 3바이트).";
-        if (utf8Length(p) > PASSWORD_MAX_BYTES) return "Wi-Fi 비밀번호가 너무 깁니다(최대 63바이트).";
+        if (hasControlChar(s) || hasControlChar(p)) return "Wi-Fi 이름·비밀번호에는 줄바꿈 같은 제어 문자를 쓸 수 없어요.";
+        if (utf8Length(s) > SSID_MAX_BYTES) return "Wi-Fi 이름이 너무 길어요(최대 32바이트, 한글은 글자당 3바이트).";
+        if (utf8Length(p) > PASSWORD_MAX_BYTES) return "Wi-Fi 비밀번호가 너무 길어요(최대 63바이트).";
         return null;
     }
 
     static String checkName(String name) {
         if (name == null || isBlank(name)) return "기기 이름을 입력해주세요.";
-        if (hasControlChar(name)) return "기기 이름에 줄바꿈 같은 제어 문자를 쓸 수 없습니다.";
-        if (name.codePointCount(0, name.length()) > NAME_MAX_CHARS) return "기기 이름은 64자까지 쓸 수 있습니다.";
+        if (hasControlChar(name)) return "기기 이름에는 줄바꿈 같은 제어 문자를 쓸 수 없어요.";
+        if (name.codePointCount(0, name.length()) > NAME_MAX_CHARS) return "기기 이름은 64자까지 쓸 수 있어요.";
         return null;
     }
 
@@ -105,11 +105,11 @@ public final class CommissionInputValidator {
     private static Result matterPayload(String raw) {
         if (raw.startsWith(QR_PREFIX)) {
             String body = raw.substring(QR_PREFIX.length());
-            if (body.isEmpty()) return Result.fail(Field.PAYLOAD, "QR 내용이 비어 있습니다.");
+            if (body.isEmpty()) return Result.fail(Field.PAYLOAD, "QR 내용이 비어 있어요.");
             for (int i = 0; i < body.length(); i++) {
                 char c = body.charAt(i);
                 boolean ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || c == '.' || c == '-';
-                if (!ok) return Result.fail(Field.PAYLOAD, "QR 내용에 쓸 수 없는 문자가 있습니다.");
+                if (!ok) return Result.fail(Field.PAYLOAD, "QR 내용에 쓸 수 없는 문자가 있어요.");
             }
             return Result.ok(raw);
         }
@@ -117,10 +117,10 @@ public final class CommissionInputValidator {
         if (digits.isEmpty()) return Result.fail(Field.PAYLOAD, "페어링 코드를 입력해주세요.");
         for (int i = 0; i < digits.length(); i++) {
             char c = digits.charAt(i);
-            if (c < '0' || c > '9') return Result.fail(Field.PAYLOAD, "페어링 코드는 숫자 11자리 또는 21자리입니다(QR이면 MT:로 시작).");
+            if (c < '0' || c > '9') return Result.fail(Field.PAYLOAD, "페어링 코드는 숫자 11자리 또는 21자리예요(QR이면 MT:로 시작).");
         }
         if (digits.length() != 11 && digits.length() != 21) {
-            return Result.fail(Field.PAYLOAD, "페어링 코드는 숫자 11자리 또는 21자리입니다(지금 " + digits.length() + "자리).");
+            return Result.fail(Field.PAYLOAD, "페어링 코드는 숫자 11자리 또는 21자리예요(지금 " + digits.length() + "자리).");
         }
         return Result.ok(digits);
     }
@@ -130,11 +130,11 @@ public final class CommissionInputValidator {
         String ip = raw.trim();
         if (ip.isEmpty()) {
             if (serverHost != null && !isLanIpv4(serverHost.trim())) {
-                return Result.fail(Field.PAYLOAD, "지금 서버 주소가 집 안 IP가 아니라 비워 둘 수 없습니다. 기기가 접속할 서버 IP를 적어 주세요.");
+                return Result.fail(Field.PAYLOAD, "지금 서버 주소가 집 안 IP가 아니라 비워 둘 수 없어요. 기기가 접속할 서버 IP를 적어 주세요.");
             }
             return Result.ok("");
         }
-        if (!isIpv4(ip)) return Result.fail(Field.PAYLOAD, "서버 IP는 192.168.0.10 같은 형식이어야 합니다(비우면 지금 접속한 서버 주소).");
+        if (!isIpv4(ip)) return Result.fail(Field.PAYLOAD, "서버 IP는 192.168.0.10 같은 형식으로 적어 주세요(비우면 지금 접속한 서버 주소).");
         return Result.ok(ip);
     }
 

@@ -14,7 +14,7 @@ public final class ControlFailure {
         this.message = message(deviceName, command, reason);
     }
 
-    /** 예: "‘거실 전등’을 켜지 못했어요. 기기가 응답하지 않습니다." */
+    /** 예: "‘거실 전등’을 켜지 못했어요. 기기가 응답하지 않아요. 전원과 Wi-Fi를 확인해 주세요." */
     static String message(String deviceName, String command, String reason) {
         boolean hasName = deviceName != null && !deviceName.isEmpty();
         String name = hasName ? "‘" + deviceName + "’" + objectParticle(deviceName) : "기기를";

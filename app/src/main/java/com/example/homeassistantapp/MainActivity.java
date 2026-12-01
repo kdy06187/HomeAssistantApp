@@ -168,7 +168,7 @@ public class MainActivity extends AppCompatActivity {
         RetrofitClient.getConnectionState().observe(this, kind -> {
             renderBanner(kind);
             if (kind != ConnectionState.Kind.TOKEN_ERROR || !RetrofitClient.consumeTokenNotice()) return;
-            showNotice(Notice.important("API 토큰이 맞지 않습니다. 설정에서 다시 입력해 주세요."));
+            showNotice(Notice.important("API 토큰이 맞지 않아요. 설정에서 다시 입력해 주세요."));
             openSettings();
         });
     }

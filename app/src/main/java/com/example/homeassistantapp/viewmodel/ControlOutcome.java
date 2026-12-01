@@ -26,14 +26,14 @@ public enum ControlOutcome {
         return FAILED;
     }
 
-    /** 202 안내 문구. 예: "명령을 접수했습니다. 약 45초 뒤 꺼집니다." */
+    /** 202 안내 문구. 예: "명령을 받았어요. 약 45초 뒤 꺼져요." */
     public static String acceptedMessage(String pendingCommand, Integer delaySeconds) {
         String when = delaySeconds != null && delaySeconds >= 0 ? "약 " + delaySeconds + "초 뒤" : "잠시 뒤";
         String what;
-        if ("OFF".equals(pendingCommand)) what = "꺼집니다.";
-        else if ("ON".equals(pendingCommand)) what = "켜집니다.";
-        else what = "실행됩니다.";
-        return "명령을 접수했습니다. " + when + " " + what;
+        if ("OFF".equals(pendingCommand)) what = "꺼져요.";
+        else if ("ON".equals(pendingCommand)) what = "켜져요.";
+        else what = "실행돼요.";
+        return "명령을 받았어요. " + when + " " + what;
     }
 
     /** 실패했을 때 보여 줄 상태. null이면 요청 전 상태로 되돌린다. */

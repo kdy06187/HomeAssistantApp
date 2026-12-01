@@ -189,7 +189,7 @@ public class DeviceViewModel extends ViewModel {
                         }
                     }
                 } else {
-                    showFailure("목록 로드 실패: ", response);
+                    showFailure("목록을 불러오지 못했어요. ", response);
                     listLoadFailed.setValue(true);
                     listRequestFinished.setValue(SystemClock.elapsedRealtime());
                 }
@@ -231,7 +231,7 @@ public class DeviceViewModel extends ViewModel {
                         break;
                     case DEVICE_GONE:
                         finishLoading(targetId, null);
-                        showFailure("제어 실패: ", error);
+                        showFailure("제어하지 못했어요. ", error);
                         scheduleListRefresh();
                         break;
                     default:
@@ -276,7 +276,7 @@ public class DeviceViewModel extends ViewModel {
     /** 등록을 시작하면 true. 이미 진행 중이면 false(서버도 동시에 1개만 받는다). */
     public boolean addDevice(String type, String name, String payload, String ssid, String password, List<Integer> driver) {
         if (pairingDevice != null) {
-            showImportantNotice("다른 기기 등록이 진행 중입니다.");
+            showImportantNotice(ErrorMessages.forCode("COMMISSION_BUSY"));
             return false;
         }
         AddDeviceRequest request = new AddDeviceRequest(type, name, payload, ssid, password, driver);
@@ -457,7 +457,7 @@ public class DeviceViewModel extends ViewModel {
                     showNotice("이미 삭제된 기기예요. 목록을 새로 고칠게요.");
                     scheduleListRefresh();
                 } else {
-                    showFailure("삭제 실패: ", error);
+                    showFailure("삭제하지 못했어요. ", error);
                 }
             }
 
@@ -501,7 +501,7 @@ public class DeviceViewModel extends ViewModel {
             @Override
             public void onFailure(ApiError error, String reason) {
                 // 통신 실패(error == null)는 연결 배너가 알린다.
-                if (error != null) showFailure("전력 조회 실패: ", error);
+                if (error != null) showFailure("전력을 불러오지 못했어요. ", error);
             }
         });
     }

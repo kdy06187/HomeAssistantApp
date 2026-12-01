@@ -51,8 +51,8 @@ public class ControlOutcomeTest {
 
     @Test
     public void acceptedMessage() {
-        assertEquals("명령을 접수했습니다. 약 45초 뒤 꺼집니다.", ControlOutcome.acceptedMessage("OFF", 45));
-        assertEquals("명령을 접수했습니다. 약 3초 뒤 켜집니다.", ControlOutcome.acceptedMessage("ON", 3));
-        assertEquals("명령을 접수했습니다. 잠시 뒤 실행됩니다.", ControlOutcome.acceptedMessage(null, null));
+        assertEquals("명령을 받았어요. 약 45초 뒤 꺼져요.", ControlOutcome.acceptedMessage("OFF", 45));
+        assertEquals("명령을 받았어요. 약 3초 뒤 켜져요.", ControlOutcome.acceptedMessage("ON", 3));
+        assertEquals("명령을 받았어요. 잠시 뒤 실행돼요.", ControlOutcome.acceptedMessage(null, null));
     }
 }
