@@ -10,7 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -29,6 +28,7 @@ import com.example.homeassistantapp.security.TokenStore;
 import com.example.homeassistantapp.security.StoredSecret;
 import com.example.homeassistantapp.security.WifiPasswordStore;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
+import com.example.homeassistantapp.viewmodel.Notice;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputEditText;
@@ -264,8 +264,9 @@ public class SettingsFragment extends Fragment {
         // 저장한 값이 또 틀리면 다시 알려 줘야 하므로, 저장할 때마다 401 안내를 되살린다.
         RetrofitClient.onSettingsSaved();
         // 토큰 오류로 멈춘 등록 확인이 있으면 새 설정으로 이어서 확인한다.
-        new ViewModelProvider(requireActivity()).get(DeviceViewModel.class).resumeCommissionPolling();
-        Toast.makeText(getContext(), "설정을 저장했어요.", Toast.LENGTH_SHORT).show();
+        DeviceViewModel viewModel = new ViewModelProvider(requireActivity()).get(DeviceViewModel.class);
+        viewModel.resumeCommissionPolling();
+        viewModel.post(Notice.brief("설정을 저장했어요."));
         // 첫 실행이면 연결을 확인했으니 바로 홈으로 간다.
         if (firstRun) {
             BottomNavigationView nav = requireActivity().findViewById(R.id.bottomNavigation);

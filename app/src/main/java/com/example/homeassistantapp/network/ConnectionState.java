@@ -56,7 +56,7 @@ public final class ConnectionState {
 
     /**
      * 토큰 오류 진입 안내를 아직 안 했으면 true를 돌려주고 내린다. 화면 회전으로 관찰자가 다시 붙어도
-     * 안내(토스트·설정 탭 이동)가 한 번만 일어나게 한다. 토큰 오류가 풀리면 안내할 것도 사라진다.
+     * 안내(Snackbar·설정 탭 이동)가 한 번만 일어나게 한다. 토큰 오류가 풀리면 안내할 것도 사라진다.
      */
     public synchronized boolean consumeTokenNotice() {
         boolean pending = tokenNoticePending;
