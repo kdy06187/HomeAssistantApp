@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI2-1 해설 — 말·안내·빈/로딩 정리</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --text: #1f2328; --muted: #5f6368; --border: #e0e3e7;
+    --accent: #0066ff; --accent-soft: #e8f0ff; --good: #1a7f37; --good-soft: #e6f4ea;
+    --bad: #c62828; --bad-soft: #fdecea; --code-bg: #f6f8fa; --code-text: #24292f;
+    --svg-box: #ffffff; --svg-line: #5f6368;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --card: #171b21; --text: #e6e8eb; --muted: #9aa3ad; --border: #2b313a;
+      --accent: #5b9dff; --accent-soft: #1b2a44; --good: #57c27a; --good-soft: #15291c;
+      --bad: #ff7b72; --bad-soft: #3a1a1a; --code-bg: #0b0e12; --code-text: #d6dde6;
+      --svg-box: #1d232b; --svg-line: #9aa3ad;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.7; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { font-size: 1.8em; margin: 0 0 4px; line-height: 1.3; }
+  header p { margin: 0; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 22px; margin-top: 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.3em; }
+  .card h3 { margin: 22px 0 6px; font-size: 1.08em; }
+  .num { display: inline-block; min-width: 28px; height: 28px; border-radius: 50%; background: var(--accent);
+    color: #fff; text-align: center; line-height: 28px; font-size: .85em; margin-right: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: .92em; background: var(--code-bg);
+    padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; overflow-x: auto; font-size: .86em; line-height: 1.55; margin: 8px 0; }
+  pre code { background: none; padding: 0; }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 680px) { .ba { grid-template-columns: 1fr; } }
+  .ba .label { font-size: .8em; font-weight: 700; margin-bottom: -2px; }
+  .before .label { color: var(--bad); } .after .label { color: var(--good); }
+  .before pre { border-left: 4px solid var(--bad); }
+  .after pre { border-left: 4px solid var(--good); }
+  .why { display: grid; gap: 6px; margin-top: 8px; }
+  .why div { padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
+  .why b { color: var(--accent); }
+  .why .drop { background: var(--bad-soft); } .why .drop b { color: var(--bad); }
+  .flow { width: 100%; height: auto; display: block; }
+  .flow text { fill: var(--text); font-size: 13px; font-family: inherit; }
+  .flow .small { fill: var(--muted); font-size: 11px; }
+  .flow rect { fill: var(--svg-box); stroke: var(--border); stroke-width: 1.5; }
+  .flow .hl { stroke: var(--accent); stroke-width: 2.5; }
+  .flow line, .flow path { stroke: var(--svg-line); stroke-width: 1.6; fill: none; }
+  details { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+  summary { cursor: pointer; font-weight: 600; }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>UI2-1 해설 — 말·안내·빈/로딩 정리</h1>
+  <p>ui-2 첫 묶음 · 하위 단계 1a~1e · 브랜치 <code>ui-2</code> · 계약서 v2.1 그대로</p>
+</header>
+
+<section class="card">
+  <h2><span class="num">1</span>한눈에 보기</h2>
+  <ul>
+    <li><b>무엇</b>: 2초 만에 사라지던 Toast를 Snackbar 한 통로로 모았다. 삭제하기 전에 결과를 미리 알리고, 삭제한 뒤에는 서버가 준 복구 날짜를 보여 준다. 목록이 "불러오는 중 / 없음 / 실패"일 때 홈과 기기 탭이 같은 화면을 보인다. 오류 문구는 code별 표 하나로 정하고 말투를 "…어요"로 맞췄다.</li>
+    <li><b>왜</b>: UI 평가(2026-12-01)에서 유일한 "상" 문제(U2-12)가 삭제 안내였다. 나머지 문제도 큰 구멍이 아니라 <b>말과 빈 화면의 빈틈</b>이었다.</li>
+    <li><b>어떻게</b>: 문구를 만드는 일은 Android 없이 돌아가는 작은 클래스(<code>Notice</code>, <code>DeleteNotice</code>, <code>ListFailureText</code>, <code>ErrorMessages</code>)에 두고 단위 테스트로 지킨다. 화면 코드는 그 결과를 그리기만 한다.</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <tr><th>단계</th><th>파일</th><th>변경 요약</th></tr>
+    <tr><td>1a</td><td><code>viewmodel/Notice.java</code>(새), <code>DeviceViewModel</code>, <code>MainActivity</code>, <code>SettingsFragment</code></td><td>Toast 9곳 → Snackbar. 중요 안내는 8초 + "확인"</td></tr>
+    <tr><td>1b</td><td><code>viewmodel/DeleteNotice.java</code>(새), <code>DeleteDeviceDialog</code>, <code>DeviceViewModel</code></td><td>삭제 확인에 결과를 미리, 삭제 뒤 <code>restorableUntil</code> 날짜</td></tr>
+    <tr><td>1c</td><td><code>view/ListStateViews.java</code>·<code>ListFailureText.java</code>(새), <code>view_list_loading.xml</code>·<code>view_list_empty.xml</code>(새), 홈·기기 탭</td><td>첫 로딩, 기기 탭 빈 상태, 실패 문구를 원인에 맞게</td></tr>
+    <tr><td>1d</td><td><code>network/ErrorMessages.java</code>, <code>CommissionScreen</code>, 입력 검사 등</td><td>code별 문구 표 15개, "…니다" 없애기</td></tr>
+    <tr><td>1e</td><td><code>DeviceRow</code>, <code>DeviceInfo</code>, <code>sheet_tile_customize.xml</code></td><td>"직접 연결 (TCP_DIY)" → "직접 연결 기기"</td></tr>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2><span class="num">2</span>흐름 그림 — 안내 한 건이 화면에 뜨기까지</h2>
+  <svg class="flow" viewBox="0 0 860 250" role="img" aria-label="서버 응답에서 Snackbar까지의 흐름">
+    <rect x="10" y="20" width="150" height="56" rx="10"/>
+    <text x="85" y="44" text-anchor="middle">서버 응답</text>
+    <text x="85" y="63" text-anchor="middle" class="small">200 + restorableUntil / 4xx code</text>
+
+    <rect x="200" y="20" width="190" height="56" rx="10" class="hl"/>
+    <text x="295" y="44" text-anchor="middle">문구 만드는 클래스</text>
+    <text x="295" y="63" text-anchor="middle" class="small">DeleteNotice · ErrorMessages</text>
+
+    <rect x="430" y="20" width="190" height="56" rx="10"/>
+    <text x="525" y="44" text-anchor="middle">DeviceViewModel</text>
+    <text x="525" y="63" text-anchor="middle" class="small">post(Notice) → LiveData</text>
+
+    <rect x="660" y="20" width="190" height="56" rx="10"/>
+    <text x="755" y="44" text-anchor="middle">MainActivity</text>
+    <text x="755" y="63" text-anchor="middle" class="small">showNotice → Snackbar</text>
+
+    <line x1="160" y1="48" x2="200" y2="48"/>
+    <line x1="390" y1="48" x2="430" y2="48"/>
+    <line x1="620" y1="48" x2="660" y2="48"/>
+
+    <rect x="430" y="150" width="190" height="56" rx="10"/>
+    <text x="525" y="174" text-anchor="middle">SettingsFragment</text>
+    <text x="525" y="193" text-anchor="middle" class="small">저장 안내도 post()</text>
+    <path d="M525 150 L525 76"/>
+
+    <rect x="660" y="150" width="190" height="56" rx="10" class="hl"/>
+    <text x="755" y="174" text-anchor="middle">Snackbar (하단 탭 위)</text>
+    <text x="755" y="193" text-anchor="middle" class="small">중요: 8초 + "확인", 최대 5줄</text>
+    <path d="M755 76 L755 150"/>
+
+    <rect x="10" y="150" width="380" height="56" rx="10"/>
+    <text x="200" y="174" text-anchor="middle">단위 테스트가 지키는 것</text>
+    <text x="200" y="193" text-anchor="middle" class="small">NoToastTest · PoliteToneTest · DeleteNoticeTest · ErrorMessagesTest</text>
+  </svg>
+  <p>파란 테두리가 이번에 새로 생기거나 중심이 바뀐 곳이다. 핵심은 "문구 결정"과 "화면 그리기"를 나눈 것이다. 문구는 Android 없이 시험할 수 있고, 화면은 받은 문구를 그리기만 한다.</p>
+</section>
+
+<section class="card">
+  <h2><span class="num">3</span>코드 해설</h2>
+
+  <h3>① 안내 통로 하나: <code>Notice</code> (1a)</h3>
+  <div class="ba">
+    <div class="before"><div class="label">전</div><pre><code>// DeviceViewModel
+toastMessage.setValue(new OneTimeEvent&lt;&gt;(msg));
+// MainActivity
+Toast.makeText(this, message, Toast.LENGTH_SHORT).show();</code></pre></div>
+    <div class="after"><div class="label">후</div><pre><code>post(Notice.important(msg));   // 또는 Notice.brief
+// MainActivity.showNotice
+Snackbar.make(fragmentContainer, notice.message,
+    notice.important ? Notice.IMPORTANT_DURATION_MS
+                     : Snackbar.LENGTH_LONG)
+  .setAnchorView(하단 탭이 보이면 bottomNav)</code></pre></div>
+  </div>
+  <div class="why">
+    <div><b>무엇을 하나</b> 안내마다 "짧은 확인인지, 읽고 기억해야 하는 내용인지"를 들고 다닌다.</div>
+    <div><b>왜 이렇게</b> Toast는 2초 뒤 사라지고 TalkBack·큰 글자 사용자가 놓치기 쉽다. 제어 실패가 이미 Snackbar였으므로 같은 자리·같은 모양으로 맞췄다.</div>
+    <div class="drop"><b>빼면</b> 복구 날짜 같은 긴 안내가 2초 만에 사라진다. <code>NoToastTest</code>가 Toast가 다시 생기는 것을 막는다.</div>
+  </div>
+
+  <h3>② 서버 날짜를 폰 날짜로: <code>DeleteNotice</code> (1b)</h3>
+  <pre><code>static LocalDate parseDate(String iso, ZoneId zone) {
+    if (iso == null || iso.isEmpty()) return null;
+    try {
+        return Instant.parse(iso).atZone(zone).toLocalDate();
+    } catch (DateTimeParseException e) {
+        return null;   // → "90일 안에"로 대신 말한다
+    }
+}</code></pre>
+  <div class="why">
+    <div><b>무엇을 하나</b> <code>"2027-02-15T23:00:00Z"</code>(UTC)를 서울 시간으로 바꾸면 <b>2월 16일</b>이다. 그래서 날짜만 떼지 않고 시간대를 거쳐서 바꾼다.</div>
+    <div><b>왜 이렇게</b> <code>ZoneId</code>를 인자로 받으면 테스트에서 서울·UTC를 골라 넣을 수 있다. 앱에서는 <code>ZoneId.systemDefault()</code>를 넣는다.</div>
+    <div class="drop"><b>빼면</b> 문자열 앞 10글자만 자르면 저녁 시각에는 하루 이른 날짜가 보인다. 서버가 값을 안 주면 앱이 죽는 대신 90일 문구가 나온다.</div>
+  </div>
+
+  <h3>③ 홈·기기 탭이 같은 상태 화면: <code>ListStateViews</code> (1c)</h3>
+  <pre><code>ListScreenState state = ListScreenState.of(devices, lastLoadFailed);
+loading.setVisibility(state == LOADING ? VISIBLE : GONE);
+empty.setVisibility(state == EMPTY ? VISIBLE : GONE);
+failed.setVisibility(state == LOAD_FAILED ? VISIBLE : GONE);
+failure = ListFailureText.of(connection);   // 토큰 오류면 "설정으로"</code></pre>
+  <div class="why">
+    <div><b>무엇을 하나</b> <code>LOADING</code> 상태는 원래 있었지만 그리는 코드가 없었다. 이제 세 상태를 한 곳에서 켜고 끈다.</div>
+    <div><b>왜 이렇게</b> 홈에만 빈 상태가 있고 기기 탭에는 없던 것처럼, 두 화면이 따로 그리면 한쪽이 빠진다. 공용 레이아웃 + 공용 클래스로 두면 빠질 수가 없다.</div>
+    <div class="drop"><b>빼면</b> 서버가 안 닿는 10초 동안 빈 화면이 보이고, 토큰이 틀렸는데 아래 화면은 "서버를 확인해 주세요"라고 다른 말을 한다.</div>
+  </div>
+
+  <h3>④ 오류 문구는 code로 고른다: <code>ErrorMessages.forCode</code> (1d)</h3>
+  <div class="ba">
+    <div class="before"><div class="label">전</div><pre><code>if (error.message != null ...) return error.message;
+return fallbackFor(error.httpCode);
+// → "기기가 응답하지 않습니다."</code></pre></div>
+    <div class="after"><div class="label">후</div><pre><code>String byCode = forCode(error.code);
+return byCode != null ? byCode
+                      : fallbackFor(error.httpCode);
+// → "기기가 응답하지 않아요. 전원과 Wi-Fi를 확인해 주세요."</code></pre></div>
+  </div>
+  <div class="why">
+    <div><b>무엇을 하나</b> 서버 원문 대신 앱이 정한 문장(무슨 일 + 어떻게)을 보인다. 모르는 code가 오면 HTTP 상태코드 문구로 돌아간다.</div>
+    <div><b>왜 이렇게</b> 계약서상 서버 문구는 code마다 고정이라 code만 알면 잃는 정보가 없다(결정 D5). 말투도 앱이 정한다.</div>
+    <div class="drop"><b>빼면</b> "‘거실 전등’을 켜지 못했어요. 기기가 응답하지 않습니다."처럼 한 문장 안에서 말투가 섞인다. <code>PoliteToneTest</code>가 "…니다"가 다시 생기는 것을 막는다.</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="num">4</span>용어 풀이</h2>
+  <ul>
+    <li><b>Snackbar</b>: 화면 아래에 잠깐 뜨는 알림 막대. Toast와 달리 버튼("확인", "다시 시도")을 달 수 있고, 다른 화면 요소 위에 붙일 수 있다(<code>setAnchorView</code>).</li>
+    <li><b>OneTimeEvent</b>: LiveData는 화면을 돌리면 마지막 값을 다시 준다. 안내가 두 번 뜨지 않게 "한 번 꺼내면 끝"인 상자에 담는다.</li>
+    <li><b>ISO 8601 / UTC</b>: <code>2027-02-15T03:00:00Z</code> 같은 시각 표기. 끝의 <code>Z</code>는 UTC(영국 기준시)라는 뜻이고, 서울은 9시간 빠르다.</li>
+    <li><b>include 레이아웃</b>: XML 한 조각을 여러 화면에 끼워 넣는 방법. 이번에 빈 상태·로딩 뷰를 홈과 기기 탭이 함께 쓴다.</li>
+    <li><b>폴백(fallback)</b>: 원하는 값이 없을 때 대신 쓰는 값. 여기서는 모르는 code → 상태코드 문구, 날짜 없음 → "90일 안에".</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2><span class="num">5</span>이해도 질문</h2>
+  <ol>
+    <li>서버가 <code>restorableUntil</code>을 <code>"2027-02-15T20:00:00Z"</code>로 주면 서울 폰에는 몇 월 며칠이 보일까? 왜 그럴까?</li>
+    <li>서버가 앞으로 새 오류 code <code>"DEVICE_BUSY"</code>(409)를 보내면 화면에는 어떤 문구가 보일까?</li>
+    <li>기기 탭에서 첫 목록을 기다리는 동안 "기기 추가" 버튼(FAB)은 보일까? 빈 상태에서는?</li>
+  </ol>
+  <details><summary>답 보기</summary>
+    <ol>
+      <li>2월 16일. UTC 20시는 서울 다음 날 05시이고, <code>atZone(서울)</code>을 거쳐 날짜를 뗀다.</li>
+      <li><code>forCode</code>는 모르는 값에 null을 주므로 <code>fallbackFor(409)</code>: "지금은 처리할 수 없어요. 잠시 뒤 다시 시도해 주세요."</li>
+      <li>로딩 중에는 보인다. 빈 상태·실패 화면에는 자기 버튼이 있어서 FAB를 숨긴다.</li>
+    </ol>
+  </details>
+</section>
+
+<section class="card">
+  <h2><span class="num">6</span>응용 실습</h2>
+  <p>원본을 망가뜨리지 않게 <b>새 브랜치</b>(예: <code>git switch -c exercise-ui2-1 ui-2</code>)에서 한다.</p>
+
+  <h3>실습 1 — 복구 날짜에 "며칠 남았는지" 덧붙이기</h3>
+  <ul>
+    <li><b>목표</b>: "2027년 2월 15일까지(76일 남음) 다시 추가하면…"</li>
+    <li><b>고칠 파일</b>: <code>viewmodel/DeleteNotice.java</code>, <code>DeleteNoticeTest.java</code></li>
+    <li><b>완료 기준</b>: 오늘 날짜를 인자로 받아(시험에서 고정할 수 있게) 남은 날 수를 계산하고, 테스트 2개(정상·오늘이 그날) 통과.</li>
+  </ul>
+  <details><summary>힌트</summary><p><code>java.time.temporal.ChronoUnit.DAYS.between(today, until)</code>. 오늘을 <code>LocalDate today</code> 인자로 받으면 테스트가 날짜에 따라 흔들리지 않는다.</p></details>
+  <details><summary>정답 예시</summary><pre><code>public static String deletedMessage(String name, String iso, ZoneId zone, LocalDate today) {
+    ...
+    long left = ChronoUnit.DAYS.between(today, until);
+    String when = until.getYear() + "년 " + until.getMonthValue() + "월 "
+            + until.getDayOfMonth() + "일까지(" + left + "일 남음)";
+    ...
+}</code></pre></details>
+
+  <h3>실습 2 — 오류 문구 표에 code 하나 더하기</h3>
+  <ul>
+    <li><b>목표</b>: 가상의 code <code>"DEVICE_BUSY"</code> → "기기가 다른 일을 하는 중이에요. 잠시 뒤 다시 시도해 주세요."</li>
+    <li><b>고칠 파일</b>: <code>network/ErrorMessages.java</code>, <code>ErrorMessagesTest.java</code></li>
+    <li><b>완료 기준</b>: <code>forCode("DEVICE_BUSY")</code>가 새 문구, <code>PoliteToneTest</code>도 통과.</li>
+  </ul>
+  <details><summary>정답 예시</summary><pre><code>case "DEVICE_BUSY": return "기기가 다른 일을 하는 중이에요. 잠시 뒤 다시 시도해 주세요.";</code></pre>
+  <p>실제 앱에 넣으려면 먼저 서버 계약서에 code가 있어야 한다(계약서가 먼저, 코드는 나중).</p></details>
+</section>
+</main>
+</body>
+</html>
