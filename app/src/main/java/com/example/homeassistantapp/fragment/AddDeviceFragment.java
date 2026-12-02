@@ -70,7 +70,7 @@ public class AddDeviceFragment extends Fragment {
     public static void open(FragmentActivity activity) {
         FragmentManager fm = activity.getSupportFragmentManager();
         if (fm.isStateSaved() || fm.findFragmentById(R.id.fragmentContainer) instanceof AddDeviceFragment) return;
-        // 지난번에 쓰지 않은 스캔 값이 새 입력 화면에서 자동 제출되지 않게 비운다.
+        // 지난번에 쓰지 않은 스캔 값이 새 입력 화면에 채워지지 않게 비운다.
         new ViewModelProvider(activity).get(QrScanResult.class).clear();
         fm.beginTransaction()
                 .setReorderingAllowed(true)
@@ -129,8 +129,8 @@ public class AddDeviceFragment extends Fragment {
             draft.scannedPayload = payload;
             editCode.setText("");
             renderScanned();
-            // 이름까지 적었으면 바로 등록하고, 아니면 이름 칸 오류로 안내한다.
-            submit();
+            // 바로 보내지 않는다. 이 시점엔 드라이버 칸이 이전 선택을 아직 되돌리지 않았고, 고를 틈도 없다.
+            if (text(editName).trim().isEmpty()) editName.requestFocus();
         });
 
         layoutServerIp.setHelperText("비워 두면 지금 접속한 서버 주소(" + serverHost() + ")를 써요.");
