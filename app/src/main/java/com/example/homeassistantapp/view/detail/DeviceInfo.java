@@ -11,7 +11,10 @@ public final class DeviceInfo {
     public final String ipLine;
 
     private DeviceInfo(Device device) {
-        typeLine = "종류  " + DeviceRow.of(device).typeLabel;
+        // 다른 화면은 쉬운 이름만 보이고, 기기 정보에는 서버 코드 이름도 함께 둔다.
+        String label = DeviceRow.of(device).typeLabel;
+        String code = device.getType();
+        typeLine = "종류  " + label + (code == null || code.isEmpty() || code.equalsIgnoreCase(label) ? "" : " (" + code + ")");
         idLine = "기기 ID  " + (device.getId() == null ? "" : device.getId());
         String ip = device.ip;
         ipLine = ip == null || ip.isEmpty() ? null : "IP 주소  " + ip;

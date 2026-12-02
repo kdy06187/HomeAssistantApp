@@ -26,6 +26,7 @@ import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.PeriodRange;
 import com.example.homeassistantapp.view.TrendValues;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -38,10 +39,11 @@ import retrofit2.Response;
 
 public class DeviceViewModel extends ViewModel {
     private final MutableLiveData<List<Device>> deviceList = new MutableLiveData<>();
-    private final MutableLiveData<OneTimeEvent<String>> toastMessage = new MutableLiveData<>();
+    // 화면 아래 안내. MainActivity가 Snackbar로 한 번만 보인다.
+    private final MutableLiveData<OneTimeEvent<Notice>> notice = new MutableLiveData<>();
 
     public LiveData<List<Device>> getDeviceList() { return deviceList; }
-    public LiveData<OneTimeEvent<String>> getToastMessage() { return toastMessage; }
+    public LiveData<OneTimeEvent<Notice>> getNotice() { return notice; }
 
     // 목록 요청이 끝날 때마다(성공·실패) 바뀐다. 당겨서 새로고침 표시를 끄는 데 쓴다.
     private final MutableLiveData<Long> listRequestFinished = new MutableLiveData<>();
@@ -51,7 +53,7 @@ public class DeviceViewModel extends ViewModel {
     private final MutableLiveData<Boolean> listLoadFailed = new MutableLiveData<>(false);
     public LiveData<Boolean> getListLoadFailed() { return listLoadFailed; }
 
-    // 삭제는 됐지만 기기 쪽 해제가 실패했을 때의 경고. 토스트보다 오래 보이도록 대화상자로 띄운다.
+    // 삭제는 됐지만 기기 쪽 해제가 실패했을 때의 경고. Snackbar보다 확실히 보이도록 대화상자로 띄운다.
     private final MutableLiveData<OneTimeEvent<String>> deleteWarning = new MutableLiveData<>();
     public LiveData<OneTimeEvent<String>> getDeleteWarning() { return deleteWarning; }
 
@@ -60,8 +62,9 @@ public class DeviceViewModel extends ViewModel {
     public LiveData<OneTimeEvent<String>> getDeviceDeleted() { return deviceDeleted; }
 
     private final PendingStates pendingStates = new PendingStates();
+    private final ScheduledCommands scheduled = new ScheduledCommands();
 
-    // 제어 실패. 토스트 대신 MainActivity가 Snackbar + "다시 시도"로 보인다.
+    // 제어 실패. 일반 안내 대신 MainActivity가 Snackbar + "다시 시도"로 보인다.
     private final MutableLiveData<OneTimeEvent<ControlFailure>> controlFailure = new MutableLiveData<>();
     public LiveData<OneTimeEvent<ControlFailure>> getControlFailure() { return controlFailure; }
 
@@ -96,7 +99,8 @@ public class DeviceViewModel extends ViewModel {
         cancelRecheck(deviceId);
         Runnable recheck = () -> {
             pendingRechecks.remove(deviceId);
-            syncDeviceState(deviceId, true); // true: 서버 저장값이 아니라 기기에 직접 조회
+            // true: 서버 저장값이 아니라 기기에 직접 조회
+            syncDeviceState(deviceId, true, state -> confirmScheduled(deviceId, state));
         };
         pendingRechecks.put(deviceId, recheck);
         mainHandler.postDelayed(recheck, delayMs);
@@ -120,6 +124,7 @@ public class DeviceViewModel extends ViewModel {
         cleared = true;
         mainHandler.removeCallbacksAndMessages(null);
         pendingRechecks.clear();
+        scheduled.clearAll();
         if (commissionCall != null) commissionCall.cancel();
         commissionCall = null;
         pollRunnable = null;
@@ -128,8 +133,17 @@ public class DeviceViewModel extends ViewModel {
         super.onCleared();
     }
 
-    private void showToast(String message) {
-        toastMessage.setValue(new OneTimeEvent<>(message));
+    /** 설정 화면처럼 ViewModel 밖에서 생긴 안내도 같은 통로로 보인다. */
+    public void post(Notice value) {
+        notice.setValue(new OneTimeEvent<>(value));
+    }
+
+    private void showNotice(String message) {
+        post(Notice.brief(message));
+    }
+
+    private void showImportantNotice(String message) {
+        post(Notice.important(message));
     }
 
     private void showFailure(String prefix, Response<?> response) {
@@ -139,7 +153,7 @@ public class DeviceViewModel extends ViewModel {
     /** 응답 본문을 이미 읽었으면 이쪽을 쓴다(errorBody는 한 번만 읽힌다). */
     private void showFailure(String prefix, ApiError error) {
         if (ErrorMessages.isUnauthorized(error.httpCode)) return;
-        showToast(prefix + ErrorMessages.describe(error));
+        showNotice(prefix + ErrorMessages.describe(error));
     }
 
     private void beginLoading(String deviceId) {
@@ -170,6 +184,7 @@ public class DeviceViewModel extends ViewModel {
                         }
                     }
                     pendingStates.carryOver(devices, deviceList.getValue());
+                    scheduled.carryOver(devices);
                     listLoadFailed.setValue(false);
                     deviceList.setValue(withPairingItem(devices));
                     if (withEnergy && devices != null) {
@@ -178,7 +193,7 @@ public class DeviceViewModel extends ViewModel {
                         }
                     }
                 } else {
-                    showFailure("목록 로드 실패: ", response);
+                    showFailure("목록을 불러오지 못했어요. ", response);
                     listLoadFailed.setValue(true);
                     listRequestFinished.setValue(SystemClock.elapsedRealtime());
                 }
@@ -209,21 +224,34 @@ public class DeviceViewModel extends ViewModel {
                 updateDevice(targetId, device -> device.setPendingCommand(null));
                 switch (outcome) {
                     case DONE:
+                        ScheduledCommands.Entry cancelled = scheduled.get(targetId);
+                        clearScheduled(targetId);
+                        // 대기 중인 OFF에 ON을 보내면 서버가 예약을 취소하고 바로 실행한다.
+                        if (cancelled != null && !command.equals(cancelled.command)) {
+                            showNotice(ScheduledCommands.cancelledMessage(cancelled.command));
+                        }
                         finishLoading(targetId, body != null ? body.state : null);
                         break;
                     case ACCEPTED:
                         // state는 바뀌기 전 상태다. 실제 결과는 응답으로 오지 않아 나중에 E5로 확인한다.
                         Integer delay = body != null ? body.delaySeconds : null;
-                        showToast(ControlOutcome.acceptedMessage(body != null ? body.pendingCommand : null, delay));
+                        String later = body != null && body.pendingCommand != null ? body.pendingCommand : command;
+                        ScheduledCommands.Entry before = scheduled.get(targetId);
+                        boolean repeated = before != null && later.equals(before.command);
+                        showImportantNotice(ControlOutcome.acceptedMessage(currentName(targetId), later, delay, repeated));
+                        ScheduledCommands.Entry entry = scheduled.put(targetId, later, delay, SystemClock.elapsedRealtime());
+                        updateDevice(targetId, device -> device.setScheduled(entry.command, entry.dueAtMs));
                         finishLoading(targetId, body != null ? body.state : null);
                         scheduleRecheck(targetId, PowerOffRecheck.delayMs(delay));
                         break;
                     case DEVICE_GONE:
+                        clearScheduled(targetId);
                         finishLoading(targetId, null);
-                        showFailure("제어 실패: ", error);
+                        showFailure("제어하지 못했어요. ", error);
                         scheduleListRefresh();
                         break;
                     default:
+                        resumeScheduledRecheck(targetId);
                         finishLoading(targetId, outcome.failedState());
                         // 401 안내·설정 탭 이동은 연결 상태(ConnectionState)가 맡는다.
                         if (!ErrorMessages.isUnauthorized(error.httpCode)) {
@@ -236,10 +264,34 @@ public class DeviceViewModel extends ViewModel {
             @Override
             public void onFailure(Call<ControlResponse> call, Throwable t) {
                 updateDevice(targetId, device -> device.setPendingCommand(null));
+                resumeScheduledRecheck(targetId);
                 finishLoading(targetId, null);
                 reportControlFailure(targetId, command, ControlFailure.UNREACHABLE_SERVER);
             }
         });
+    }
+
+    private void clearScheduled(String deviceId) {
+        scheduled.clear(deviceId);
+        updateDevice(deviceId, Device::clearScheduled);
+    }
+
+    /**
+     * 새 명령이 실패하면 서버의 예약은 그대로 남아 있다. 보낼 때 취소한 확인을 남은 시간 뒤로 다시 건다.
+     */
+    private void resumeScheduledRecheck(String deviceId) {
+        ScheduledCommands.Entry entry = scheduled.get(deviceId);
+        if (entry == null) return;
+        long left = Math.max(0, entry.dueAtMs - SystemClock.elapsedRealtime());
+        scheduleRecheck(deviceId, left + PowerOffRecheck.MARGIN_MS);
+    }
+
+    /** 예약 확인(E5) 결과. 성공·실패 모두 예약 표시는 끝내고, 예약과 반대 상태면 알린다. */
+    private void confirmScheduled(String deviceId, String confirmedState) {
+        ScheduledCommands.Entry entry = scheduled.get(deviceId);
+        clearScheduled(deviceId);
+        if (entry == null || !ScheduledCommands.missed(entry.command, confirmedState)) return;
+        showNotice(ScheduledCommands.missedMessage(currentName(deviceId), entry.command));
     }
 
     private void reportControlFailure(String deviceId, String command, String reason) {
@@ -265,7 +317,7 @@ public class DeviceViewModel extends ViewModel {
     /** 등록을 시작하면 true. 이미 진행 중이면 false(서버도 동시에 1개만 받는다). */
     public boolean addDevice(String type, String name, String payload, String ssid, String password, List<Integer> driver) {
         if (pairingDevice != null) {
-            showToast("다른 기기 등록이 진행 중입니다.");
+            showImportantNotice(ErrorMessages.forCode("COMMISSION_BUSY"));
             return false;
         }
         AddDeviceRequest request = new AddDeviceRequest(type, name, payload, ssid, password, driver);
@@ -420,6 +472,7 @@ public class DeviceViewModel extends ViewModel {
         }
     }
     public void deleteDevice(String deviceId) {
+        String deviceName = currentName(deviceId);
         beginLoading(deviceId);
 
         RetrofitClient.getApi().deleteDevice(new DeleteDeviceRequest(deviceId)).enqueue(new Callback<DeleteDeviceResponse>() {
@@ -427,13 +480,16 @@ public class DeviceViewModel extends ViewModel {
             public void onResponse(Call<DeleteDeviceResponse> call, Response<DeleteDeviceResponse> response) {
                 finishLoading(deviceId, null);
                 if (response.isSuccessful()) {
-                    showToast("기기를 삭제했습니다. 90일 안에 다시 등록하면 기록을 이어받습니다.");
-                    forgetTileTrend(deviceId);
-                    deviceDeleted.setValue(new OneTimeEvent<>(deviceId));
                     DeleteDeviceResponse body = response.body();
+                    showImportantNotice(DeleteNotice.deletedMessage(deviceName,
+                            body != null ? body.restorableUntil : null, ZoneId.systemDefault()));
+                    forgetTileTrend(deviceId);
+                    cancelRecheck(deviceId);
+                    scheduled.clear(deviceId);
+                    deviceDeleted.setValue(new OneTimeEvent<>(deviceId));
                     if (body != null && body.needsDeviceReset()) {
                         deleteWarning.setValue(new OneTimeEvent<>(
-                                "앱에서는 삭제됐지만 기기 쪽 연결 해제에 실패했습니다. 기기를 초기화해 주세요."));
+                                "앱에서는 삭제됐지만 기기와의 연결은 끊지 못했어요. 기기를 초기화해 주세요."));
                     }
                     fetchDevices();
                     return;
@@ -441,30 +497,37 @@ public class DeviceViewModel extends ViewModel {
                 ApiError error = ApiError.from(response);
                 if (isDeviceGone(error)) {
                     // 이미 없거나 숨긴 기기: 사용자가 원한 결과는 이미 이뤄졌다.
-                    showToast("이미 삭제된 기기입니다.");
+                    showNotice("이미 삭제된 기기예요. 목록을 새로 고칠게요.");
                     scheduleListRefresh();
                 } else {
-                    showFailure("삭제 실패: ", error);
+                    showFailure("삭제하지 못했어요. ", error);
                 }
             }
 
             @Override
             public void onFailure(Call<DeleteDeviceResponse> call, Throwable t) {
                 finishLoading(deviceId, null);
-                showToast("기기를 삭제하지 못했어요. " + ControlFailure.UNREACHABLE_SERVER);
+                showNotice("기기를 삭제하지 못했어요. " + ControlFailure.UNREACHABLE_SERVER);
             }
         });
     }
     public void syncDeviceState(String deviceId, boolean isManualRefresh) {
+        syncDeviceState(deviceId, isManualRefresh, null);
+    }
+
+    /** after는 응답이 오면(실패면 null 상태로) 한 번 불린다. */
+    private void syncDeviceState(String deviceId, boolean isManualRefresh, Consumer<String> after) {
         beginLoading(deviceId);
         RetrofitClient.getApi().getDeviceState(deviceId,isManualRefresh).enqueue(new Callback<DeviceStateResponse>() {
             @Override
             public void onResponse(Call<DeviceStateResponse> call, Response<DeviceStateResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     finishLoading(deviceId, response.body().state);
+                    if (after != null) after.accept(response.body().state);
                 } else {
                     finishLoading(deviceId, null);
-                    // 자동 조회가 많아 실패 토스트는 띄우지 않는다. 기기가 사라졌으면 목록만 맞춘다.
+                    if (after != null) after.accept(null);
+                    // 자동 조회가 많아 실패 안내는 띄우지 않는다. 기기가 사라졌으면 목록만 맞춘다.
                     if (isDeviceGone(ApiError.from(response))) scheduleListRefresh();
                 }
             }
@@ -473,6 +536,7 @@ public class DeviceViewModel extends ViewModel {
             public void onFailure(Call<DeviceStateResponse> call, Throwable t) {
                 // 서버에 닿지 못한 것이지 기기가 꺼진 것이 아니다. 마지막 확인값을 두고 배너로 알린다.
                 finishLoading(deviceId, null);
+                if (after != null) after.accept(null);
             }
         });
     }
@@ -488,7 +552,7 @@ public class DeviceViewModel extends ViewModel {
             @Override
             public void onFailure(ApiError error, String reason) {
                 // 통신 실패(error == null)는 연결 배너가 알린다.
-                if (error != null) showFailure("전력 조회 실패: ", error);
+                if (error != null) showFailure("전력을 불러오지 못했어요. ", error);
             }
         });
     }
@@ -606,7 +670,7 @@ public class DeviceViewModel extends ViewModel {
 
     /**
      * period가 null이면 원본 기록(최근 50건), day/week/month면 앱이 정한 기간의 집계.
-     * 상태를 LOADING으로 바꾸지 않고 실패도 토스트 대신 차트 카드에 보인다.
+     * 상태를 LOADING으로 바꾸지 않고 실패도 안내 대신 차트 카드에 보인다.
      */
     public void loadDetailHistory(String deviceId, String period) {
         historyDeviceId = deviceId;

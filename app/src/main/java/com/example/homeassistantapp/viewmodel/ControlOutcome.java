@@ -26,14 +26,24 @@ public enum ControlOutcome {
         return FAILED;
     }
 
-    /** 202 안내 문구. 예: "명령을 접수했습니다. 약 45초 뒤 꺼집니다." */
-    public static String acceptedMessage(String pendingCommand, Integer delaySeconds) {
-        String when = delaySeconds != null && delaySeconds >= 0 ? "약 " + delaySeconds + "초 뒤" : "잠시 뒤";
-        String what;
-        if ("OFF".equals(pendingCommand)) what = "꺼집니다.";
-        else if ("ON".equals(pendingCommand)) what = "켜집니다.";
-        else what = "실행됩니다.";
-        return "명령을 접수했습니다. " + when + " " + what;
+    /**
+     * 202 안내 문구. 예: "‘PC’를 약 45초 뒤 끌게요. 그 전에 다시 켜면 취소돼요."
+     * repeated는 같은 명령이 이미 예약돼 있던 경우(서버가 남은 초를 준다).
+     */
+    public static String acceptedMessage(String deviceName, String pendingCommand, Integer delaySeconds, boolean repeated) {
+        boolean known = delaySeconds != null && delaySeconds >= 0;
+        boolean off = "OFF".equals(pendingCommand);
+        boolean on = "ON".equals(pendingCommand);
+        if (repeated && (off || on)) {
+            return "이미 " + (off ? "끄기로" : "켜기로") + " 했어요. "
+                    + (known ? "약 " + delaySeconds + "초 남았어요." : "잠시 뒤 실행돼요.");
+        }
+        String when = known ? "약 " + delaySeconds + "초 뒤" : "잠시 뒤";
+        if (!off && !on) return "명령을 받았어요. " + when + " 실행돼요.";
+        boolean hasName = deviceName != null && !deviceName.isEmpty();
+        String target = hasName ? "‘" + deviceName + "’" + ControlFailure.objectParticle(deviceName) : "기기를";
+        // 대기 중인 OFF는 ON으로 취소된다. 반대 경우는 서버가 약속하지 않아 말하지 않는다.
+        return target + " " + when + (off ? " 끌게요. 그 전에 다시 켜면 취소돼요." : " 켤게요.");
     }
 
     /** 실패했을 때 보여 줄 상태. null이면 요청 전 상태로 되돌린다. */

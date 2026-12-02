@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
@@ -33,6 +32,7 @@ import com.example.homeassistantapp.view.TileConfigStore;
 import com.example.homeassistantapp.viewmodel.CommissionStatus;
 import com.example.homeassistantapp.viewmodel.ControlFailure;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
+import com.example.homeassistantapp.viewmodel.Notice;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
@@ -112,19 +112,17 @@ public class MainActivity extends AppCompatActivity {
                 bottomNav.setSelectedItemId(R.id.nav_home);
             } else {
                 // 토큰 없이는 모든 요청이 401이므로 처음부터 설정 화면을 연다.
-                Toast.makeText(this, "서버 API 토큰을 먼저 입력해 주세요.", Toast.LENGTH_LONG).show();
+                showNotice(Notice.important("서버 API 토큰을 먼저 입력해 주세요."));
                 bottomNav.setSelectedItemId(R.id.nav_settings);
             }
         }
 
         // 어느 요청이든 401이면 설정 화면으로 보낸다. 다른 Activity에 있다 돌아와도 LiveData가 전달한다.
-        // 탭마다 따로 관찰하면 대시보드에서 토스트가 안 뜨거나 탭을 바꿀 때 다시 뜨므로, 여기서 한 번만 띄운다.
+        // 탭마다 따로 관찰하면 안내가 안 뜨거나 탭을 바꿀 때 다시 뜨므로, 여기서 한 번만 띄운다.
         viewModel = new ViewModelProvider(this).get(DeviceViewModel.class);
-        viewModel.getToastMessage().observe(this, event -> {
-            String message = event != null ? event.takeIfNotHandled() : null;
-            if (message != null) {
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
-            }
+        viewModel.getNotice().observe(this, event -> {
+            Notice notice = event != null ? event.takeIfNotHandled() : null;
+            if (notice != null) showNotice(notice);
         });
 
         // 제어 실패는 누른 자리 가까이(하단 탭 위)에 Snackbar로 보이고 같은 명령을 다시 보낼 수 있게 한다.
@@ -165,14 +163,26 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // 탭을 옮겨도 고칠 때까지 보이는 배너. 자동 이동·토스트는 토큰 오류로 바뀐 순간 1번만
+        // 탭을 옮겨도 고칠 때까지 보이는 배너. 자동 이동·안내는 토큰 오류로 바뀐 순간 1번만
         // (회전으로 관찰자가 다시 붙어도 consumeTokenNotice가 false라 되풀이하지 않는다).
         RetrofitClient.getConnectionState().observe(this, kind -> {
             renderBanner(kind);
             if (kind != ConnectionState.Kind.TOKEN_ERROR || !RetrofitClient.consumeTokenNotice()) return;
-            Toast.makeText(this, "API 토큰이 맞지 않습니다. 설정에서 다시 입력해 주세요.", Toast.LENGTH_LONG).show();
+            showNotice(Notice.important("API 토큰이 맞지 않아요. 설정에서 다시 입력해 주세요."));
             openSettings();
         });
+    }
+
+    /** 제어 실패 Snackbar와 같은 자리(하단 탭이 보이면 그 위)에 띄운다. */
+    private void showNotice(Notice notice) {
+        Snackbar bar = Snackbar.make(fragmentContainer, notice.message,
+                        notice.important ? Notice.IMPORTANT_DURATION_MS : Snackbar.LENGTH_LONG)
+                .setAnchorView(bottomNav.getVisibility() == View.VISIBLE ? bottomNav : null);
+        if (notice.actionLabel() != null) bar.setAction(notice.actionLabel(), v -> bar.dismiss());
+        // 복구 날짜처럼 긴 안내가 두 줄에서 잘리지 않게 한다.
+        TextView text = bar.getView().findViewById(com.google.android.material.R.id.snackbar_text);
+        if (text != null) text.setMaxLines(5);
+        bar.show();
     }
 
     /** 설정 탭이 선택돼 있고 그 위에 전체 화면이 없을 때만 "설정 화면에 있다"고 본다. */

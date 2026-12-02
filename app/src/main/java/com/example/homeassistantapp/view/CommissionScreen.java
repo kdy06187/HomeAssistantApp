@@ -1,5 +1,6 @@
 package com.example.homeassistantapp.view;
 
+import com.example.homeassistantapp.network.ErrorMessages;
 import com.example.homeassistantapp.viewmodel.CommissionStatus;
 
 import java.util.Locale;
@@ -103,9 +104,7 @@ public final class CommissionScreen {
                         "서버에서 등록 작업이 취소됐어요. 잠시 뒤 다시 시도해 주세요.",
                         Action.BACK_TO_INPUT, "다시 시도", Action.DONE, "닫기");
             default:
-                return result(Tone.ERROR, "등록하지 못했어요",
-                        orDefault(status.serverMessage, "기기 등록에 실패했습니다.")
-                                + " 기기 전원과 Wi-Fi(2.4GHz)를 확인하고 다시 시도해 주세요.",
+                return result(Tone.ERROR, "등록하지 못했어요", ErrorMessages.forCode("COMMISSION_FAILED"),
                         Action.BACK_TO_INPUT, "다시 시도", Action.DONE, "닫기");
         }
     }
@@ -128,10 +127,11 @@ public final class CommissionScreen {
             body = "서버가 종료되거나 다시 시작하는 중이에요. 잠시 뒤 다시 시도해 주세요.";
         } else if (status.httpCode == 400) {
             title = "서버가 입력을 받지 않았어요";
-            body = orDefault(status.serverMessage, "요청 형식이 올바르지 않습니다.") + " 입력한 값을 확인하고 다시 시도해 주세요.";
+            body = "입력한 값을 확인하고 다시 시도해 주세요.";
         } else {
             title = "등록을 시작하지 못했어요";
-            body = orDefault(status.serverMessage, "서버 오류(HTTP " + status.httpCode + ")가 났어요.") + " 잠시 뒤 다시 시도해 주세요.";
+            String byCode = ErrorMessages.forCode(status.errorCode);
+            body = byCode != null ? byCode : "서버 오류(HTTP " + status.httpCode + ")가 났어요. 잠시 뒤 다시 시도해 주세요.";
         }
         return result(Tone.ERROR, title, body, Action.BACK_TO_INPUT, "입력으로 돌아가기", Action.DONE, "닫기");
     }
@@ -144,11 +144,5 @@ public final class CommissionScreen {
 
     private static String quoted(String name) {
         return "‘" + (name == null ? "" : name) + "’";
-    }
-
-    private static String orDefault(String message, String fallback) {
-        if (message == null || message.trim().isEmpty()) return fallback;
-        String m = message.trim();
-        return m.endsWith(".") || m.endsWith("요") ? m : m + ".";
     }
 }

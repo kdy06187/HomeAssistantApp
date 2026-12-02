@@ -79,7 +79,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="직접 연결(TCP_DIY) 기기는 전력을 재지 않아 크기만 바꿀 수 있어요."
+            android:text="직접 연결 기기는 전력을 재지 않아 크기만 바꿀 수 있어요."
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp"
             android:visibility="gone" />

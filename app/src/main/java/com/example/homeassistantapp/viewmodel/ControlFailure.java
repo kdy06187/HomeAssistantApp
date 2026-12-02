@@ -14,13 +14,20 @@ public final class ControlFailure {
         this.message = message(deviceName, command, reason);
     }
 
-    /** 예: "‘거실 전등’을 켜지 못했어요. 기기가 응답하지 않습니다." */
+    /** 예: "‘거실 전등’을 켜지 못했어요. 기기가 응답하지 않아요. 전원과 Wi-Fi를 확인해 주세요." */
     static String message(String deviceName, String command, String reason) {
         boolean hasName = deviceName != null && !deviceName.isEmpty();
         String name = hasName ? "‘" + deviceName + "’" + objectParticle(deviceName) : "기기를";
         String action = "OFF".equals(command) ? "끄지" : "켜지";
         String head = name + " " + action + " 못했어요.";
         return reason == null || reason.isEmpty() ? head : head + " " + reason;
+    }
+
+    /** 받침이 있으면 "이", 없으면 "가". 한글이 아니면 "이(가)". */
+    static String subjectParticle(String word) {
+        String objective = objectParticle(word);
+        if (objective.length() > 1) return "이(가)";
+        return "을".equals(objective) ? "이" : "가";
     }
 
     /** 마지막 글자에 받침이 있으면 "을", 없으면 "를". 한글이 아니면(영문·숫자) 둘 다 쓴다. */

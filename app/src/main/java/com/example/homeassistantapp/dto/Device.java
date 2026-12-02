@@ -40,6 +40,27 @@ public class Device {
         this.pendingCommand = pendingCommand;
     }
 
+    // 서버가 202로 받아 두고 나중에 실행할 명령과 그 예정 시각(부팅 뒤 경과 ms). 없으면 null.
+    private transient String scheduledCommand;
+    private transient long scheduledDueAtMs;
+
+    public String getScheduledCommand() {
+        return scheduledCommand;
+    }
+
+    public long getScheduledDueAtMs() {
+        return scheduledDueAtMs;
+    }
+
+    public void setScheduled(String command, long dueAtMs) {
+        this.scheduledCommand = command;
+        this.scheduledDueAtMs = dueAtMs;
+    }
+
+    public void clearScheduled() {
+        setScheduled(null, 0L);
+    }
+
     public void setEnergy(Double activePowerW, Double totalEnergyKwh) {
         this.activePowerW = activePowerW;
         this.totalEnergyKwh = totalEnergyKwh;

@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.homeassistantapp.R;
 import com.example.homeassistantapp.dto.Device;
 import com.example.homeassistantapp.view.HomeTile;
+import com.example.homeassistantapp.view.ScheduleTicker;
 import com.example.homeassistantapp.view.detail.ChartBars;
 import com.example.homeassistantapp.view.detail.ChartCard;
 import com.example.homeassistantapp.view.detail.DeviceInfo;
@@ -40,6 +41,8 @@ public class DeviceDetailFragment extends Fragment {
     private boolean closing;
     private PowerCard powerCard;
     private ChartCard chartCard;
+    private StatusCard statusCard;
+    private ScheduleTicker ticker;
     private boolean historyRequested;
     // 회전처럼 화면만 다시 만들어진 경우에만 받아 둔 차트 결과를 다시 쓴다.
     private boolean reuseHistory;
@@ -88,7 +91,7 @@ public class DeviceDetailFragment extends Fragment {
             return true;
         });
 
-        StatusCard statusCard = new StatusCard(view.findViewById(R.id.cardStatus), new StatusCard.Listener() {
+        statusCard = new StatusCard(view.findViewById(R.id.cardStatus), new StatusCard.Listener() {
             @Override
             public void onToggle(boolean turnOn) {
                 viewModel.controlDevice(deviceId, turnOn ? "ON" : "OFF");
@@ -98,6 +101,9 @@ public class DeviceDetailFragment extends Fragment {
             public void onRefresh() {
                 viewModel.syncDeviceState(deviceId, true);
             }
+        });
+        ticker = new ScheduleTicker(() -> {
+            if (device != null && statusCard != null) statusCard.bind(HomeTile.of(device));
         });
         InfoCard infoCard = new InfoCard(view.findViewById(R.id.cardInfo));
         powerCard = new PowerCard(view.findViewById(R.id.cardPower), () -> viewModel.retryDetailEnergy());
@@ -129,6 +135,7 @@ public class DeviceDetailFragment extends Fragment {
             }
             toolbar.setTitle(device.getName());
             statusCard.bind(HomeTile.of(device));
+            ticker.update(isResumed() && device.getScheduledCommand() != null);
             infoCard.bind(DeviceInfo.of(device));
             powerCard.setVisible(isMatter());
             chartCard.setVisible(isMatter());
@@ -157,7 +164,21 @@ public class DeviceDetailFragment extends Fragment {
         // 뒤로 스택에 남아 있는 동안 옛 View를 붙잡지 않게 한다.
         powerCard = null;
         chartCard = null;
+        statusCard = null;
+        ticker.stop();
         super.onDestroyView();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        ticker.update(device != null && device.getScheduledCommand() != null);
+    }
+
+    @Override
+    public void onPause() {
+        ticker.stop();
+        super.onPause();
     }
 
     @Override

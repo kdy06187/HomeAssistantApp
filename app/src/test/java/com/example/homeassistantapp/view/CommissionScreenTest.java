@@ -67,10 +67,11 @@ public class CommissionScreenTest {
 
         assertEquals("등록이 취소됐어요", CommissionScreen.of(running().failed("CANCELLED", null), START).title);
 
+        // 서버 원문은 쓰지 않고 code별 앱 문구를 쓴다.
         CommissionScreen generic = CommissionScreen.of(running().failed("COMMISSION_FAILED", "기기 등록에 실패했습니다."), START);
-        assertTrue(generic.body.startsWith("기기 등록에 실패했습니다. "));
+        assertTrue(generic.body.startsWith("기기를 추가하지 못했어요. "));
         CommissionScreen noMessage = CommissionScreen.of(running().failed(null, null), START);
-        assertTrue(noMessage.body.startsWith("기기 등록에 실패했습니다."));
+        assertEquals(generic.body, noMessage.body);
     }
 
     @Test
@@ -83,11 +84,13 @@ public class CommissionScreenTest {
         assertEquals("서버가 등록을 받을 수 없어요",
                 CommissionScreen.of(CommissionStatus.rejected("a", 502, "DEVICE_UNREACHABLE", "기기가 응답하지 않습니다."), START).title);
         CommissionScreen bad = CommissionScreen.of(CommissionStatus.rejected("a", 400, "INVALID_REQUEST", "요청 형식이 올바르지 않습니다."), START);
-        assertTrue(bad.body.startsWith("요청 형식이 올바르지 않습니다. "));
+        assertEquals("입력한 값을 확인하고 다시 시도해 주세요.", bad.body);
         assertEquals(CommissionScreen.Action.BACK_TO_INPUT, bad.primary);
         assertEquals("API 토큰이 맞지 않아요",
                 CommissionScreen.of(CommissionStatus.rejected("a", 401, "UNAUTHORIZED", null), START).title);
         assertTrue(CommissionScreen.of(CommissionStatus.rejected("a", 500, null, null), START).body.contains("HTTP 500"));
+        assertEquals("서버에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.",
+                CommissionScreen.of(CommissionStatus.rejected("a", 500, "INTERNAL_ERROR", "서버 내부 오류입니다."), START).body);
     }
 
     @Test
