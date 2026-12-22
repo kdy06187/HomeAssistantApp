@@ -1,8 +1,13 @@
 package com.example.homeassistantapp.fragment;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -11,12 +16,18 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.homeassistantapp.R;
+import com.example.homeassistantapp.alert.AlertStateStore;
+import com.example.homeassistantapp.alert.OfflineCheckScheduler;
+import com.example.homeassistantapp.alert.OfflineNotifier;
 import com.example.homeassistantapp.dto.DeviceListResponse;
 import com.example.homeassistantapp.network.ConnectionState;
 import com.example.homeassistantapp.network.ConnectionTestResult;
@@ -27,10 +38,12 @@ import com.example.homeassistantapp.security.TokenFormat;
 import com.example.homeassistantapp.security.TokenStore;
 import com.example.homeassistantapp.security.StoredSecret;
 import com.example.homeassistantapp.security.WifiPasswordStore;
+import com.example.homeassistantapp.view.NotificationPermissionStep;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
 import com.example.homeassistantapp.viewmodel.Notice;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -56,6 +69,20 @@ public class SettingsFragment extends Fragment {
     private int inputVersion;
     private int passedVersion = -1;
     private SharedPreferences prefs;
+    private MaterialSwitch switchOfflineAlert;
+    private TextView textAlertPermission;
+    private Button btnAlertPermission;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                AlertStateStore.setPermissionAsked(requireContext());
+                // 권한을 받아도 알림 채널이 따로 꺼져 있을 수 있어 실제로 띄울 수 있는지 본다.
+                if (OfflineNotifier.canNotify(requireContext())) {
+                    turnOnOfflineAlert();
+                } else {
+                    showAlertPermissionNeeded();
+                }
+            });
 
     @Nullable
     @Override
@@ -78,6 +105,10 @@ public class SettingsFragment extends Fragment {
         for (TextInputLayout layout : fieldLayouts.values()) clearErrorOnEdit(layout);
         btnTestConnection = view.findViewById(R.id.btnTestConnection);
         textTestResult = view.findViewById(R.id.textTestResult);
+        switchOfflineAlert = view.findViewById(R.id.switchOfflineAlert);
+        textAlertPermission = view.findViewById(R.id.textAlertPermission);
+        btnAlertPermission = view.findViewById(R.id.btnAlertPermission);
+        btnAlertPermission.setOnClickListener(v -> openNotificationSettings());
         inputVersion = 0;
         passedVersion = -1;
 
@@ -118,6 +149,79 @@ public class SettingsFragment extends Fragment {
             tilApiToken.setError("서버가 이 토큰을 거절했어요. 새 토큰을 입력해 주세요.");
             etApiToken.requestFocus();
         });
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        // 시스템 설정에서 알림을 켜거나 끄고 돌아왔을 수 있어 보일 때마다 다시 본다.
+        renderOfflineAlert();
+    }
+
+    private void renderOfflineAlert() {
+        boolean enabled = AlertStateStore.isEnabled(requireContext());
+        setAlertSwitch(enabled);
+        setAlertPermissionVisible(enabled && !OfflineNotifier.canNotify(requireContext()));
+    }
+
+    // 코드로 바꾼 값이 사용자가 누른 것처럼 처리되지 않게 리스너를 잠시 뗀다.
+    private void setAlertSwitch(boolean checked) {
+        switchOfflineAlert.setOnCheckedChangeListener(null);
+        switchOfflineAlert.setChecked(checked);
+        switchOfflineAlert.setOnCheckedChangeListener((button, isChecked) -> onAlertSwitchChanged(isChecked));
+    }
+
+    private void setAlertPermissionVisible(boolean visible) {
+        int visibility = visible ? View.VISIBLE : View.GONE;
+        textAlertPermission.setVisibility(visibility);
+        btnAlertPermission.setVisibility(visibility);
+    }
+
+    private void onAlertSwitchChanged(boolean checked) {
+        if (!checked) {
+            OfflineCheckScheduler.disable(requireContext());
+            renderOfflineAlert();
+            return;
+        }
+        switch (nextPermissionStep()) {
+            case TURN_ON:
+                turnOnOfflineAlert();
+                break;
+            case ASK:
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                break;
+            case OPEN_SETTINGS:
+                showAlertPermissionNeeded();
+                break;
+        }
+    }
+
+    private NotificationPermissionStep nextPermissionStep() {
+        // 알림 권한은 Android 13부터 있다. 그 전에는 시스템 설정에서만 켜고 끈다.
+        boolean needsRuntimePermission = false;
+        boolean showRationale = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            needsRuntimePermission = ContextCompat.checkSelfPermission(requireContext(),
+                    Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED;
+            showRationale = shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        return NotificationPermissionStep.next(OfflineNotifier.canNotify(requireContext()), needsRuntimePermission,
+                AlertStateStore.isPermissionAsked(requireContext()), showRationale);
+    }
+
+    private void turnOnOfflineAlert() {
+        OfflineCheckScheduler.enable(requireContext());
+        renderOfflineAlert();
+    }
+
+    private void showAlertPermissionNeeded() {
+        setAlertSwitch(false);
+        setAlertPermissionVisible(true);
+    }
+
+    private void openNotificationSettings() {
+        startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName()));
     }
 
     // 첫 실행 = 토큰을 저장한 적 없음. 저장됐지만 못 읽으면(UNREADABLE) 첫 실행은 아니지만 다시 입력해야 한다.
@@ -252,11 +356,14 @@ public class SettingsFragment extends Fragment {
         if (!password.isEmpty()) etWifiPassword.setText("");
         renderWifiPasswordState();
 
+        boolean addressChanged = !ip.equals(prefs.getString(ServerDefaults.KEY_SERVER_IP, ServerDefaults.IP))
+                || !port.equals(prefs.getString(ServerDefaults.KEY_SERVER_PORT, ServerDefaults.PORT));
         prefs.edit()
                 .putString(ServerDefaults.KEY_SERVER_IP, ip)
                 .putString(ServerDefaults.KEY_SERVER_PORT, port)
                 .putString("WIFI_SSID", ssid)
                 .apply();
+        if (addressChanged) OfflineCheckScheduler.onServerAddressChanged(requireContext());
 
         RetrofitClient.rebuildClient(ip, port);
         renderTokenState();
