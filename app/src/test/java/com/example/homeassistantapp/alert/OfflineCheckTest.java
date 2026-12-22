@@ -201,11 +201,11 @@ public class OfflineCheckTest {
         assertTrue(OfflineCheck.run(firstServer, state, "net-1", BASE).isEmpty());
         assertEquals(Arrays.asList(false, true), firstServer.calls);
 
-        // Gson으로 저장했다가 다시 읽은 상태로 다음 확인을 이어 간다.
+        // Gson으로 저장했다가 다시 읽은 상태로 다음 확인을 이어 간다. 시각이 오지 않아야 저장된 값이 쓰인다.
         AlertState restored = GSON.fromJson(GSON.toJson(state), AlertState.class);
         FakeServer secondServer = FakeServer.of(
                 unauthorizedReply(),
-                new Reply(200, offlineDeviceJson("d1", "거실 스위치", BASE + 5 * MINUTE_MS)));
+                new Reply(200, offlineDeviceJson("d1", "거실 스위치", outageStart).replace("offlineSince", "ignored")));
 
         List<AlertAction> actions = OfflineCheck.run(secondServer, restored, "net-1", BASE + 11 * MINUTE_MS);
 

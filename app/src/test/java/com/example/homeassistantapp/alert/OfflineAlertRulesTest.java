@@ -72,19 +72,78 @@ public class OfflineAlertRulesTest {
     }
 
     @Test
-    public void serverRestartMovesOfflineSinceLater_keepsEarlierRecordedSince() {
+    public void serverRestartMovesOfflineSinceLater_countsFromReportedTime() {
         AlertState state = new AlertState();
-        Device initial = offlineDevice("d1", "거실 스위치", iso(BASE));
         assertTrue(OfflineAlertRules.onDevices(
-                state, Collections.singletonList(initial), BASE + 20 * MINUTE_MS).isEmpty());
+                state,
+                Collections.singletonList(offlineDevice("d1", "거실 스위치", iso(BASE))),
+                BASE + 20 * MINUTE_MS).isEmpty());
 
-        // 서버 재시작으로 offlineSince가 더 늦은 시각으로 바뀌어도 최초 시각을 유지해야 한다.
-        Device afterRestart = offlineDevice("d1", "거실 스위치", iso(BASE + 25 * MINUTE_MS));
-        List<AlertAction> actions = OfflineAlertRules.onDevices(
-                state, Collections.singletonList(afterRestart), BASE + OFFLINE_LIMIT_MS + 1);
+        long restartedSince = BASE + 25 * MINUTE_MS;
+        Device afterRestart = offlineDevice("d1", "거실 스위치", iso(restartedSince));
+        assertTrue(OfflineAlertRules.onDevices(
+                state, Collections.singletonList(afterRestart), restartedSince + OFFLINE_LIMIT_MS).isEmpty());
+        assertEquals(Long.valueOf(restartedSince), state.devices.get("d1").since);
 
-        assertSingleDeviceAction(actions, Kind.NOTIFY_DEVICE, "d1", "거실 스위치");
-        assertEquals(Long.valueOf(BASE), state.devices.get("d1").since);
+        assertSingleDeviceAction(
+                OfflineAlertRules.onDevices(
+                        state, Collections.singletonList(afterRestart), restartedSince + OFFLINE_LIMIT_MS + 1),
+                Kind.NOTIFY_DEVICE, "d1", "거실 스위치");
+    }
+
+    @Test
+    public void unseenRecoveryThenNewOutage_doesNotNotifyUntilNewOutageLasts30Minutes() {
+        AlertState state = new AlertState();
+        assertTrue(OfflineAlertRules.onDevices(
+                state,
+                Collections.singletonList(offlineDevice("d1", "거실 스위치", iso(BASE))),
+                BASE + 15 * MINUTE_MS).isEmpty());
+
+        // 절전으로 두 시간 동안 확인하지 못한 사이에 복구됐다가 3분 전에 다시 끊겼다.
+        long newOutage = BASE + 123 * MINUTE_MS;
+        Device offlineAgain = offlineDevice("d1", "거실 스위치", iso(newOutage));
+        assertTrue(OfflineAlertRules.onDevices(
+                state, Collections.singletonList(offlineAgain), newOutage + 3 * MINUTE_MS).isEmpty());
+
+        assertSingleDeviceAction(
+                OfflineAlertRules.onDevices(
+                        state, Collections.singletonList(offlineAgain), newOutage + OFFLINE_LIMIT_MS + 1),
+                Kind.NOTIFY_DEVICE, "d1", "거실 스위치");
+    }
+
+    @Test
+    public void unusableOfflineSince_keepsRecordedSince() {
+        long now = BASE + OFFLINE_LIMIT_MS + 1;
+        for (String unusable : new String[]{null, "not-a-timestamp", iso(now + 1)}) {
+            AlertState state = new AlertState();
+            assertTrue(OfflineAlertRules.onDevices(
+                    state,
+                    Collections.singletonList(offlineDevice("d1", "거실 스위치", iso(BASE))),
+                    BASE + 15 * MINUTE_MS).isEmpty());
+
+            assertSingleDeviceAction(
+                    OfflineAlertRules.onDevices(
+                            state, Collections.singletonList(offlineDevice("d1", "거실 스위치", unusable)), now),
+                    Kind.NOTIFY_DEVICE, "d1", "거실 스위치");
+            assertEquals(Long.valueOf(BASE), state.devices.get("d1").since);
+        }
+    }
+
+    @Test
+    public void laterOfflineSinceAfterNotification_doesNotNotifyAgain() {
+        AlertState state = new AlertState();
+        long notifiedAt = BASE + OFFLINE_LIMIT_MS + 1;
+        assertSingleDeviceAction(
+                OfflineAlertRules.onDevices(
+                        state,
+                        Collections.singletonList(offlineDevice("d1", "거실 스위치", iso(BASE))),
+                        notifiedAt),
+                Kind.NOTIFY_DEVICE, "d1", "거실 스위치");
+
+        assertTrue(OfflineAlertRules.onDevices(
+                state,
+                Collections.singletonList(offlineDevice("d1", "거실 스위치", iso(notifiedAt))),
+                notifiedAt + 2 * OFFLINE_LIMIT_MS).isEmpty());
     }
 
     @Test
@@ -195,7 +254,7 @@ public class OfflineAlertRulesTest {
     public void nullMalformedOrFutureOfflineSince_countsFromNow() {
         assertCountsFromNow("d-null", null);
         assertCountsFromNow("d-bad", "not-a-timestamp");
-        assertCountsFromNow("d-future", iso(BASE + 15 * MINUTE_MS));
+        assertCountsFromNow("d-future", iso(BASE + 60 * MINUTE_MS));
     }
 
     @Test

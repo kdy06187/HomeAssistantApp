@@ -73,9 +73,13 @@ public final class OfflineAlertRules {
             record = new DeviceRecord();
             state.devices.put(device.id, record);
         }
-        // 서버가 재시작하면 offlineSince가 새로 잡히므로 더 이른 값을 지킨다.
-        long reported = parseOfflineSince(device.offlineSince, nowMs);
-        record.since = record.since == null ? reported : Math.min(record.since, reported);
+        // 앱이 못 본 사이에 복구됐다 다시 끊겼을 수 있어, 저장한 값보다 서버가 알려 준 시각을 믿는다.
+        Long reported = parseOfflineSince(device.offlineSince, nowMs);
+        if (reported != null) {
+            record.since = reported;
+        } else if (record.since == null) {
+            record.since = nowMs;
+        }
         record.onlineAt = null;
 
         if (!record.notified && nowMs - record.since > OFFLINE_LIMIT_MS) {
@@ -111,14 +115,14 @@ public final class OfflineAlertRules {
         }
     }
 
-    /** 값이 없거나 읽을 수 없거나 미래면 지금으로 본다. */
-    private static long parseOfflineSince(String text, long nowMs) {
-        if (text == null) return nowMs;
+    /** 값이 없거나 읽을 수 없거나 미래면 null. */
+    private static Long parseOfflineSince(String text, long nowMs) {
+        if (text == null) return null;
         try {
             long parsed = OffsetDateTime.parse(text).toInstant().toEpochMilli();
-            return Math.min(parsed, nowMs);
+            return parsed <= nowMs ? parsed : null;
         } catch (DateTimeException | ArithmeticException e) {
-            return nowMs;
+            return null;
         }
     }
 }
