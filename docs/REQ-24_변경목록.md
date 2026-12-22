@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | **승인 대기**(2026-12-22). 앱 코드는 아직 고치지 않음 |
+| 상태 | D1 A·D2 A·D3 A로 **승인됨**(2026-12-22, 사용자, 협업현황 결정 118). WorkManager 의존성과 알림 권한 추가도 승인 |
 | 브랜치 | `req-24-offline-alert` (`origin/master` `ae43206`에서 분기, 로컬만) |
 | 계약 | `docs/api-contract.md` v2.2, E1 `offlineSince`. **바꾸지 않는다** |
 | 크기 | 큰 기능(새 구조, 상태 저장, 경계 조건 많음). 브리핑 `reviews/brief-REQ-24.md` |
@@ -92,11 +92,13 @@
 |---|---|---|
 | 24a 판단 | 새 `alert/OfflineAlertRules.java`, `alert/AlertState.java`, `alert/HomeNetwork.java` | 2절·3절 규칙. 안드로이드 의존 없음, 시각은 인자로 받음 |
 | | `dto/Device.java` | `offlineSince` 추가 |
-| 24b 실행 | 새 `alert/OfflineCheckWorker.java`, `alert/OfflineCheckScheduler.java` | 1절 흐름, 주기 작업 등록·취소 |
+| 24b 실행 | 새 `alert/OfflineCheck.java`(흐름, 안드로이드 의존 없음), `alert/OfflineCheckWorker.java`, `alert/OfflineCheckScheduler.java` | 1절 흐름, 주기 작업 등록·취소 |
 | | 새 `alert/AlertStateStore.java`, `res/xml/backup_rules.xml`, `data_extraction_rules.xml` | 스위치와 저장값을 `AlertPrefs`에 둔다. 새 폰에서는 다시 켜도록 백업에서 뺀다 |
 | | 새 `alert/OfflineNotifier.java`, 알림 아이콘 1개 | 채널, 알림 띄우기·지우기 |
 | | `network/RetrofitClient.java` | 감시자 없는 확인용 클라이언트(Wi-Fi 지정) |
 | | `AndroidManifest.xml`, `app/build.gradle.kts`, `gradle/libs.versions.toml` | 권한, WorkManager |
+| | `MainActivity.java` | 화면에 떠 있는지 표시(`onStart`·`onStop`). 1절 2번에 필요 |
+| | `api/HomeAssistantApi.java` | E1을 본문 그대로 받는 호출. 이 서버의 응답이 아닌 본문과 통신 실패를 가른다 |
 | 24c 설정 | `fragment/SettingsFragment.java`, `res/layout/fragment_settings.xml`, 새 `view/NotificationPermissionStep.java` | 스위치, 권한 요청, 거부 안내, 주소 변경 때 저장값 지우기 |
 
 지울 파일은 없다. 순서는 24a → 24b → 24c, 커밋은 단계마다 하나.
@@ -111,13 +113,13 @@
 ## 7. 실기 확인 순서 (사용자, 서버를 끄지 않음)
 
 1. 설정 탭에서 "오프라인 알림"을 켠다 → 권한 창 → 거부하면 스위치가 꺼지고 안내가 보인다. 다시 켜고 허용한다.
-2. 전원을 빼도 되는 기기 하나를 빼고 앱을 닫는다 → 약 30~45분 뒤 알림 1번. 1시간 더 두어도 다시 오지 않는다.
+2. **PC가 꽂힌 플러그는 빼지 않는다(PC 전원이 끊김).** 스마트 스위치의 전원을 끄고 앱을 닫는다 → 약 30~45분 뒤 알림 1번. 1시간 더 두어도 다시 오지 않는다.
 3. 기기를 다시 연결하고 30분 넘게 둔다 → 알림이 사라진다. 다시 빼면 새 알림이 온다.
 4. 설정에서 서버 IP를 집 안의 쓰지 않는 주소로 잠시 바꾸고 앱을 닫는다 → 약 15~30분 뒤 서버 알림 1번. 확인한 뒤 원래 주소로 되돌린다.
 5. 모바일 데이터로 1시간 둔다 → 알림 없음.
 6. 앱을 다시 연다 → 백그라운드 확인 때문에 배너가 뜨지 않는다.
 
-## 8. 사용자 결정
+## 8. 사용자 결정 — 모두 추천안으로 승인(2026-12-22)
 
 | ID | 질문 | 선택지 | 추천 |
 |---|---|---|---|

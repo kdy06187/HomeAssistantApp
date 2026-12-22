@@ -148,7 +148,7 @@ public final class CommissionInputValidator {
     }
 
     /** 각 자리 0~255, 앞에 0을 붙인 자리(01, 010)는 받지 않는다(8진수로 읽는 프로그램이 있어 서버와 어긋날 수 있다). */
-    static boolean isIpv4(String ip) {
+    public static boolean isIpv4(String ip) {
         String[] parts = ip.split("\\.", -1);
         if (parts.length != 4) return false;
         for (String part : parts) {

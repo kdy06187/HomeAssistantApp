@@ -14,6 +14,9 @@ public class Device {
     public String ip;
     @SerializedName("state")
     public String state;
+    // 서버가 끊김을 알아챈 시각(ISO 8601 UTC). OFFLINE이 아니면 null
+    @SerializedName("offlineSince")
+    public String offlineSince;
 
     public boolean isPairing;
 
