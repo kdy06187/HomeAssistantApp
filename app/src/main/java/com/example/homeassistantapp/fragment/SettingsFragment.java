@@ -1,12 +1,15 @@
 package com.example.homeassistantapp.fragment;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -38,6 +41,7 @@ import com.example.homeassistantapp.security.TokenFormat;
 import com.example.homeassistantapp.security.TokenStore;
 import com.example.homeassistantapp.security.StoredSecret;
 import com.example.homeassistantapp.security.WifiPasswordStore;
+import com.example.homeassistantapp.view.AlertGuide;
 import com.example.homeassistantapp.view.NotificationPermissionStep;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
 import com.example.homeassistantapp.viewmodel.Notice;
@@ -70,8 +74,8 @@ public class SettingsFragment extends Fragment {
     private int passedVersion = -1;
     private SharedPreferences prefs;
     private MaterialSwitch switchOfflineAlert;
-    private TextView textAlertPermission;
-    private Button btnAlertPermission;
+    private TextView textAlertPermission, textAlertBattery;
+    private Button btnAlertPermission, btnAlertBattery;
 
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -109,6 +113,9 @@ public class SettingsFragment extends Fragment {
         textAlertPermission = view.findViewById(R.id.textAlertPermission);
         btnAlertPermission = view.findViewById(R.id.btnAlertPermission);
         btnAlertPermission.setOnClickListener(v -> openNotificationSettings());
+        textAlertBattery = view.findViewById(R.id.textAlertBattery);
+        btnAlertBattery = view.findViewById(R.id.btnAlertBattery);
+        btnAlertBattery.setOnClickListener(v -> openAppDetails());
         inputVersion = 0;
         passedVersion = -1;
 
@@ -154,14 +161,14 @@ public class SettingsFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
-        // 시스템 설정에서 알림을 켜거나 끄고 돌아왔을 수 있어 보일 때마다 다시 본다.
+        // 시스템 설정에서 알림이나 배터리 설정을 바꾸고 돌아왔을 수 있어 보일 때마다 다시 본다.
         renderOfflineAlert();
     }
 
     private void renderOfflineAlert() {
         boolean enabled = AlertStateStore.isEnabled(requireContext());
         setAlertSwitch(enabled);
-        setAlertPermissionVisible(enabled && !OfflineNotifier.canNotify(requireContext()));
+        showAlertGuide(AlertGuide.of(enabled, OfflineNotifier.canNotify(requireContext()), isBatteryUnrestricted()));
     }
 
     // 코드로 바꾼 값이 사용자가 누른 것처럼 처리되지 않게 리스너를 잠시 뗀다.
@@ -171,10 +178,18 @@ public class SettingsFragment extends Fragment {
         switchOfflineAlert.setOnCheckedChangeListener((button, isChecked) -> onAlertSwitchChanged(isChecked));
     }
 
-    private void setAlertPermissionVisible(boolean visible) {
-        int visibility = visible ? View.VISIBLE : View.GONE;
-        textAlertPermission.setVisibility(visibility);
-        btnAlertPermission.setVisibility(visibility);
+    private void showAlertGuide(AlertGuide guide) {
+        int permission = guide == AlertGuide.PERMISSION ? View.VISIBLE : View.GONE;
+        textAlertPermission.setVisibility(permission);
+        btnAlertPermission.setVisibility(permission);
+        int battery = guide == AlertGuide.BATTERY ? View.VISIBLE : View.GONE;
+        textAlertBattery.setVisibility(battery);
+        btnAlertBattery.setVisibility(battery);
+    }
+
+    private boolean isBatteryUnrestricted() {
+        Context context = requireContext();
+        return context.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(context.getPackageName());
     }
 
     private void onAlertSwitchChanged(boolean checked) {
@@ -216,12 +231,22 @@ public class SettingsFragment extends Fragment {
 
     private void showAlertPermissionNeeded() {
         setAlertSwitch(false);
-        setAlertPermissionVisible(true);
+        showAlertGuide(AlertGuide.PERMISSION);
     }
 
     private void openNotificationSettings() {
         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName()));
+    }
+
+    // 배터리 제한을 바로 푸는 창은 별도 권한이 필요해, 권한 없이 열리는 앱 정보 화면으로 보낸다.
+    private void openAppDetails() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", requireContext().getPackageName(), null)));
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
     }
 
     // 첫 실행 = 토큰을 저장한 적 없음. 저장됐지만 못 읽으면(UNREADABLE) 첫 실행은 아니지만 다시 입력해야 한다.

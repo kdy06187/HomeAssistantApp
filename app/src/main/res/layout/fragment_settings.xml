@@ -328,6 +328,29 @@
                         android:text="설정에서 허용"
                         android:textSize="14sp"
                         android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/textAlertBattery"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:lineSpacingExtra="4dp"
+                        android:text="배터리 절전 때문에 알림이 늦거나 오지 않을 수 있어요. 앱 정보에서 배터리 → 제한 없음을 골라 주세요."
+                        android:textColor="?attr/colorError"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAlertBattery"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:minHeight="48dp"
+                        android:text="앱 정보 열기"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
