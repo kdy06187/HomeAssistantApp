@@ -1,6 +1,7 @@
 package com.example.homeassistantapp.view.detail;
 
 import android.view.View;
+import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
@@ -21,23 +22,27 @@ public final class StatusCard {
     private final MaterialSwitch toggle;
     private final ImageButton refresh;
     private final TextView hint;
+    private final CompoundButton.OnCheckedChangeListener onUserToggle;
 
     public StatusCard(View root, Listener listener) {
         chip = root.findViewById(R.id.tvDetailState);
         toggle = root.findViewById(R.id.switchDetail);
         refresh = root.findViewById(R.id.btnDetailRefresh);
         hint = root.findViewById(R.id.tvDetailHint);
-        // isPressed로 사용자 조작만 받으므로 bind의 setChecked가 명령을 다시 보내지 않는다.
-        toggle.setOnCheckedChangeListener((button, isChecked) -> {
+        onUserToggle = (button, isChecked) -> {
             if (button.isPressed()) listener.onToggle(isChecked);
-        });
+        };
+        toggle.setOnCheckedChangeListener(onUserToggle);
         refresh.setOnClickListener(v -> listener.onRefresh());
     }
 
     public void bind(HomeTile tile) {
         StateChip.apply(chip, tile.chipText, tile.tone);
         chip.setContentDescription(tile.chipDescription);
+        // 손을 뗀 뒤에도 눌림 표시가 잠깐 남아 isPressed만으로는 부족하다. 갱신하는 동안 리스너를 뗀다.
+        toggle.setOnCheckedChangeListener(null);
         toggle.setChecked(tile.switchChecked);
+        toggle.setOnCheckedChangeListener(onUserToggle);
         toggle.setEnabled(tile.switchEnabled);
         toggle.setContentDescription(tile.name + " 켜기");
         refresh.setVisibility(tile.showsRefresh ? View.VISIBLE : View.GONE);

@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.homeassistantapp.fragment.CommissionProgressFragment;
 import com.example.homeassistantapp.fragment.DeviceFragment;
+import com.example.homeassistantapp.fragment.ForceOffDialog;
 import com.example.homeassistantapp.fragment.HomeFragment;
 import com.example.homeassistantapp.fragment.SettingsFragment;
 import com.example.homeassistantapp.network.ConnectionState;
@@ -133,6 +134,10 @@ public class MainActivity extends AppCompatActivity {
                     .setAnchorView(bottomNav.getVisibility() == View.VISIBLE ? bottomNav : null)
                     .setAction("다시 시도", v -> viewModel.controlDevice(failure.deviceId, failure.command))
                     .show();
+        });
+
+        viewModel.getForceOffPrompt().observe(this, prompt -> {
+            if (prompt != null) ForceOffDialog.show(fragmentManager, prompt);
         });
 
         // 등록 결과가 나왔을 때 진행 화면 밖에 있으면 알려 주고 결과 화면으로 갈 수 있게 한다.

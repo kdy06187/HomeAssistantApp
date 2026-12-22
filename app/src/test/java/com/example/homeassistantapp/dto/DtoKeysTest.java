@@ -69,4 +69,10 @@ public class DtoKeysTest {
         assertEquals("{\"protocolType\":\"MATTER\",\"deviceName\":\"플러그\",\"payload\":\"34970112332\","
                 + "\"ssid\":\"MyWiFi\",\"password\":\"pw\",\"driverTypes\":[1]}", add);
     }
+
+    @Test
+    public void controlRequest_forceOffIncludesForceTrue() {
+        assertEquals("{\"deviceId\":\"SN12345\",\"command\":\"OFF\",\"force\":true}",
+                gson.toJson(ControlRequest.forceOff("SN12345")));
+    }
 }

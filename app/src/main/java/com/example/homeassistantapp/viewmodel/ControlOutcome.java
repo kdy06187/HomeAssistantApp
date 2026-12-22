@@ -10,6 +10,8 @@ public enum ControlOutcome {
     ACCEPTED,
     /** 409 COMMAND_BLOCKED: 드라이버가 막음 */
     BLOCKED,
+    /** 409 PC_AGENT_UNAVAILABLE: PC가 종료 신호를 받지 못해 전원을 그대로 둠 */
+    PC_AGENT_UNAVAILABLE,
     /** 502 DEVICE_UNREACHABLE: 서버가 OFFLINE으로 기록함 */
     UNREACHABLE,
     /** 404 DEVICE_NOT_FOUND: 없는·숨긴 기기 */
@@ -20,6 +22,7 @@ public enum ControlOutcome {
     public static ControlOutcome of(int httpCode, ApiError error) {
         if (httpCode == 202) return ACCEPTED;
         if (httpCode >= 200 && httpCode < 300) return DONE;
+        if (httpCode == 409 && error != null && error.is("PC_AGENT_UNAVAILABLE")) return PC_AGENT_UNAVAILABLE;
         if (httpCode == 409) return BLOCKED;
         if (httpCode == 502) return UNREACHABLE;
         if (httpCode == 404 && error != null && error.is("DEVICE_NOT_FOUND")) return DEVICE_GONE;
