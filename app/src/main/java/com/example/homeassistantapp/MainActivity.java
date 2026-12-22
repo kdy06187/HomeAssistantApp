@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.example.homeassistantapp.alert.AppVisibility;
 import com.example.homeassistantapp.fragment.CommissionProgressFragment;
 import com.example.homeassistantapp.fragment.DeviceFragment;
 import com.example.homeassistantapp.fragment.ForceOffDialog;
@@ -176,6 +177,19 @@ public class MainActivity extends AppCompatActivity {
             showNotice(Notice.important("API 토큰이 맞지 않아요. 설정에서 다시 입력해 주세요."));
             openSettings();
         });
+    }
+
+    // 앱을 보고 있는 동안에는 배너와 상태 칩이 알려 주므로 백그라운드 확인이 알림을 띄우지 않는다.
+    @Override
+    protected void onStart() {
+        super.onStart();
+        AppVisibility.setVisible(true);
+    }
+
+    @Override
+    protected void onStop() {
+        AppVisibility.setVisible(false);
+        super.onStop();
     }
 
     /** 제어 실패 Snackbar와 같은 자리(하단 탭이 보이면 그 위)에 띄운다. */

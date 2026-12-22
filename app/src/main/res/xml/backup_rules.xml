@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 이하 자동 백업. 암호문은 이 기기의 Keystore 키로만 풀리므로 백업에서 뺀다. -->
+<!-- Android 11 이하 자동 백업. 암호문은 이 기기의 Keystore 키로만 풀리므로 백업에서 뺀다.
+     알림은 새 기기에서 권한을 다시 받아야 하므로 알림 설정도 뺀다. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="SecretPrefs.xml" />
+    <exclude domain="sharedpref" path="AlertPrefs.xml" />
 </full-backup-content>

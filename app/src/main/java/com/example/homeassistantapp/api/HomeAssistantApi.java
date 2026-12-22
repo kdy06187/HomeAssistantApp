@@ -17,6 +17,7 @@ import com.example.homeassistantapp.dto.EnergyResponse;
 
 import java.util.List;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -27,6 +28,9 @@ import retrofit2.http.Query;
 public interface HomeAssistantApi {
     @GET("/api/devices")
     Call<DeviceListResponse> getDeviceList();
+    /** 본문을 해석하지 않고 받는다. 통신 실패와 읽을 수 없는 본문을 구분해야 할 때 쓴다. */
+    @GET("/api/devices")
+    Call<ResponseBody> getDeviceListRaw();
     @POST("/api/control")
     Call<ControlResponse> controlDevice(@Body ControlRequest request);
     @POST("/api/commission")
