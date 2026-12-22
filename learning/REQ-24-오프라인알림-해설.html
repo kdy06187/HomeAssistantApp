@@ -92,7 +92,7 @@
     <tr><td><code>alert/AlertAction.java</code></td><td>할 일과 알림 문구</td><td>기기·서버 알림 띄우기와 지우기(<code>NOTIFY_DEVICE</code>, <code>CLEAR_DEVICE</code> 등)와 한글 제목·본문을 만드는 클래스를 추가했어요.</td></tr>
     <tr><td><code>alert/OfflineAlertRules.java</code></td><td>기기·서버 판단 규칙</td><td>기기 30분 오프라인·10분 복구 규칙과 서버 연속 실패(10분~2시간) 규칙을 순수 함수로 만들었어요.</td></tr>
     <tr><td><code>alert/HomeNetwork.java</code></td><td>집 내부망 판별</td><td>폰의 IPv4 주소와 접두 길이(<code>prefixLength</code>)로 서버 IP와 같은 내부망인지 비트 연산으로 계산해요.</td></tr>
-    <tr><td><code>test/.../OfflineAlertRulesTest.java</code></td><td>판단 규칙 단위 테스트</td><td>30분 정각 경계, 서버 재시작 뒤 <code>since</code> 유지, 10분 복구, 서버 실패 10분·2시간 경계를 검증해요.</td></tr>
+    <tr><td><code>test/.../OfflineAlertRulesTest.java</code></td><td>판단 규칙 단위 테스트</td><td>30분 정각 경계, 새 <code>offlineSince</code> 반영·못 쓸 때만 저장값 유지, 10분 복구, 서버 실패 10분·2시간 경계를 검증해요.</td></tr>
 
     <tr class="group-row"><td colspan="3">24b 실행 — 주기 확인 · 안전 저장 · 독립 API · 알림</td></tr>
     <tr><td><code>alert/OfflineCheck.java</code></td><td>한 번 확인하는 흐름</td><td>처음 보는 Wi-Fi에서는 토큰 없이 먼저 401을 확인하고, 응답 코드에 맞춰 판단 규칙을 불러요.</td></tr>
@@ -103,9 +103,11 @@
     <tr><td><code>alert/AppVisibility.java</code></td><td>화면 표시 여부 공유</td><td>앱이 화면에 떠 있는지 메인 스레드와 작업 스레드가 <code>volatile</code> 필드로 안전하게 주고받아요.</td></tr>
     <tr><td><code>network/RetrofitClient.java</code></td><td>알림 전용 API 클라이언트</td><td>연결 배너(<code>ConnectionState</code>)를 건드리지 않고 지정된 Wi-Fi <code>SocketFactory</code>로만 요청하는 <code>createAlertApi</code>를 추가했어요.</td></tr>
 
-    <tr class="group-row"><td colspan="3">24c 설정 — 스위치 UI · 알림 권한 안내</td></tr>
+    <tr class="group-row"><td colspan="3">24c 설정 — 스위치 UI · 알림 권한 · 배터리 안내</td></tr>
     <tr><td><code>view/NotificationPermissionStep.java</code></td><td>권한 단계 결정</td><td>알림 가능 여부, Android 13+ 런타임 권한, 이전 요청 여부, 재설명에 따라 켜기·권한 요청·설정 이동을 정해요.</td></tr>
-    <tr><td><code>fragment/SettingsFragment.java</code></td><td>설정 화면 연결</td><td>오프라인 알림 스위치, 권한 요청·설정 화면 이동을 붙이고, 서버 주소나 포트가 바뀌면 과거 알림 상태를 비워요.</td></tr>
+    <tr><td><code>view/AlertGuide.java</code></td><td>안내 우선순위 결정</td><td>스위치 켜짐, 알림 가능 여부, 배터리 무제한 여부에 따라 권한·배터리 안내 중 하나만 골라요.</td></tr>
+    <tr><td><code>fragment/SettingsFragment.java</code></td><td>설정 화면 연결</td><td>오프라인 알림 스위치와 권한·배터리 안내를 연결하고, <code>onStart</code>마다 상태를 다시 그리며, 주소·포트가 바뀌면 과거 알림 상태를 비워요.</td></tr>
+    <tr><td><code>test/.../AlertGuideTest.java</code></td><td>안내 규칙 단위 테스트</td><td>스위치 꺼짐, 알림 차단 시 권한 안내 우선, 배터리 제한 여부에 따른 <code>AlertGuide.of</code> 결과를 검증해요.</td></tr>
   </table></div>
   <p style="margin:10px 0 0; color:var(--muted); font-size:.9em;">함께 연결된 주변 파일(<code>REQ-24_변경목록.md</code> 기준): <code>dto/Device.java</code>(<code>offlineSince</code>), <code>api/HomeAssistantApi.java</code>(원본 응답 호출), <code>MainActivity.java</code>(화면 표시 갱신), <code>AndroidManifest.xml</code>·백업 설정·레이아웃·Gradle 의존성도 함께 반영됐어요.</p>
 </section>
@@ -219,9 +221,13 @@
             record = new DeviceRecord();
             state.devices.put(device.id, record);
         }
-        // 서버가 재시작하면 offlineSince가 새로 잡히므로 더 이른 값을 지킨다.
-        long reported = parseOfflineSince(device.offlineSince, nowMs);
-        record.since = record.since == null ? reported : Math.min(record.since, reported);
+        // 앱이 못 본 사이에 복구됐다 다시 끊겼을 수 있어, 저장한 값보다 서버가 알려 준 시각을 믿는다.
+        Long reported = parseOfflineSince(device.offlineSince, nowMs);
+        if (reported != null) {
+            record.since = reported;
+        } else if (record.since == null) {
+            record.since = nowMs;
+        }
         record.onlineAt = null;
 
         if (!record.notified &amp;&amp; nowMs - record.since &gt; OFFLINE_LIMIT_MS) {
@@ -250,18 +256,19 @@
   <div class="table-wrap"><table>
     <tr><th>시각</th><th>서버 응답 (E1)</th><th><code>since</code></th><th><code>notified</code></th><th><code>onlineAt</code></th><th>결과</th></tr>
     <tr><td>12:15</td><td><code>OFFLINE</code> (<code>offlineSince</code>=12:00)</td><td>12:00</td><td>false</td><td>null</td><td>15분 경과로 아직 알리지 않아요.</td></tr>
-    <tr><td>12:25</td><td><code>OFFLINE</code> (서버 재시작, 12:24)</td><td><b>12:00</b></td><td>false</td><td>null</td><td><code>Math.min</code>으로 처음 끊긴 12:00을 지켜요.</td></tr>
-    <tr><td>12:31</td><td><code>OFFLINE</code> (12:24)</td><td>12:00</td><td><b>true</b></td><td>null</td><td>30분 초과(31분) → 알림 1번을 띄워요.</td></tr>
-    <tr><td>12:40</td><td><code>OFF</code> (재시작 직후 잠시 켜짐처럼 보임)</td><td>null</td><td>true</td><td><b>12:40</b></td><td>아직 복구로 확정하지 않고 시각만 적어요.</td></tr>
-    <tr><td>12:45</td><td><code>OFFLINE</code> (다시 끊김)</td><td>12:45</td><td>true</td><td><b>null</b></td><td><code>notified</code>가 이미 true라 다시 알리지 않아요.</td></tr>
-    <tr><td>13:00</td><td><code>ON</code> (실제 복구 첫 확인)</td><td>null</td><td>true</td><td><b>13:00</b></td><td>첫 온라인 시각을 새로 적어요.</td></tr>
-    <tr><td>13:10</td><td><code>ON</code> (10분 이상 뒤 확인)</td><td colspan="3"><i>기록 삭제</i></td><td>알림 지우기(<code>CLEAR_DEVICE</code>) 후 새 끊김을 받을 준비를 해요.</td></tr>
+    <tr><td>12:25</td><td><code>OFFLINE</code> (서버 재시작, 12:24)</td><td><b>12:24</b></td><td>false</td><td>null</td><td>유효한 <code>offlineSince</code>가 왔으므로 저장값보다 늦어도 12:24로 갱신해요(1분 경과).</td></tr>
+    <tr><td>12:31</td><td><code>OFFLINE</code> (12:24)</td><td>12:24</td><td>false</td><td>null</td><td>12:24 기준 7분 경과라 아직 알리지 않아요.</td></tr>
+    <tr><td>12:55</td><td><code>OFFLINE</code> (12:24)</td><td>12:24</td><td><b>true</b></td><td>null</td><td>12:54(30분 정각)를 넘긴 31분 경과 → 알림 1번을 띄워요.</td></tr>
+    <tr><td>13:05</td><td><code>OFF</code> (재시작 직후 잠시 켜짐처럼 보임)</td><td>null</td><td>true</td><td><b>13:05</b></td><td>아직 복구로 확정하지 않고 시각만 적어요.</td></tr>
+    <tr><td>13:10</td><td><code>OFFLINE</code> (<code>offlineSince</code>=13:08)</td><td><b>13:08</b></td><td>true</td><td><b>null</b></td><td><code>notified</code>가 이미 true라 다시 알리지 않아요.</td></tr>
+    <tr><td>13:25</td><td><code>ON</code> (실제 복구 첫 확인)</td><td>null</td><td>true</td><td><b>13:25</b></td><td>첫 온라인 시각을 새로 적어요.</td></tr>
+    <tr><td>13:35</td><td><code>ON</code> (10분 이상 뒤 확인)</td><td colspan="3"><i>기록 삭제</i></td><td>알림 지우기(<code>CLEAR_DEVICE</code>) 후 새 끊김을 받을 준비를 해요.</td></tr>
   </table></div>
 
   <div class="why">
-    <div><b>무엇을 하나요</b> <code>onOffline</code>은 저장된 <code>since</code>와 서버가 준 <code>offlineSince</code> 중 더 이른 값을 유지하면서 30분(<code>OFFLINE_LIMIT_MS</code>)을 넘겼을 때 한 번만 알림을 만들어요. <code>onOnline</code>은 알림을 띄운 적 없는 기기면 바로 기록을 지우고, 이미 알렸던 기기면 처음 켜진 시각(<code>onlineAt</code>)을 적어 두었다가 10분 이상 지난 뒤에도 켜져 있을 때만 기록과 알림을 지워요.</div>
-    <div><b>왜 이렇게 했나요</b> 서버가 재시작하면 DB가 켜짐·꺼짐만 기억하는 동안 끊긴 기기도 잠깐 <code>OFF</code>로 보이고, 다시 <code>OFFLINE</code>이 잡힐 때 <code>offlineSince</code>도 새로 찍혀요. 그래서 더 이른 <code>since</code>와 <code>notified</code>로 중복 알림을 막고, 10분 간격 두 번 확인(<code>onlineAt</code>)으로 가짜 복구와 실제 복구를 가려내요.</div>
-    <div class="drop"><b>빼면 어떻게 되나요</b> <code>Math.min(record.since, reported)</code>를 빼면 서버 재시작 뒤 30분을 처음부터 다시 세서 알림이 한참 늦어져요. <code>onlineAt</code>과 10분 조건을 빼면 서버 재시작 직후 잠깐 <code>OFF</code>로 보인 순간 기록이 지워져 30분 뒤 똑같은 끊김 알림이 또 울려요.</div>
+    <div><b>무엇을 하나요</b> <code>onOffline</code>은 서버가 준 <code>offlineSince</code>가 유효하고 미래가 아니면 저장된 <code>since</code>보다 늦어도 그대로 써요. 값이 없거나 읽을 수 없거나 미래일 때만 저장된 <code>since</code>를 유지하고, 저장값도 없으면 지금(<code>nowMs</code>)을 넣어요. 그렇게 정한 <code>since</code>부터 30분(<code>OFFLINE_LIMIT_MS</code>)을 넘겼고 <code>notified</code>가 false일 때 한 번만 알림을 만들어요. <code>onOnline</code>은 알림을 띄운 적 없는 기기면 바로 기록을 지우고, 이미 알렸던 기기면 처음 켜진 시각(<code>onlineAt</code>)을 적어 두었다가 10분 이상 지난 뒤에도 켜져 있을 때만 기록과 알림을 지워요.</div>
+    <div><b>왜 이렇게 했나요</b> 절전 등으로 확인이 한동안 못 돈 사이에 기기가 복구됐다가 다시 끊기면, 앱은 중간 복구를 보지 못해 옛 <code>since</code>를 갖고 있고 서버의 <code>offlineSince</code>만 새 끊김 시각을 알아요. 그래서 유효한 <code>offlineSince</code>를 믿어 몇 분 끊긴 일을 과장해 알리지 않게 했어요. 반면 <code>offlineSince</code>가 비거나 잘못 왔을 때는 저장된 <code>since</code>를 지키고, 이미 알린 뒤에는 <code>notified</code>와 10분 복구 확인(<code>onlineAt</code>)으로 서버 재시작 직후 잠깐 <code>OFF</code>로 보이는 가짜 복구와 중복 알림을 막아요.</div>
+    <div class="drop"><b>빼면 어떻게 되나요</b> 유효한 <code>reported</code>를 덮어쓰지 않고 예전처럼 <code>Math.min</code>으로 더 이른 값만 지키면, 절전 사이 복구 후 다시 끊긴 기기를 옛 시각으로 계산해 잘못 알려요. 반대로 <code>else if (record.since == null)</code> 조건을 빼고 <code>reported == null</code>일 때 매번 <code>nowMs</code>로 바꾸면 <code>offlineSince</code>가 없는 기기는 30분이 영영 차지 않아요. 또 <code>onlineAt</code>과 10분 조건을 빼면 서버 재시작 직후 잠깐 <code>OFF</code>로 보인 순간 기록이 지워져 30분 뒤 똑같은 끊김 알림이 또 울려요.</div>
   </div>
 
   <h3>(나) <code>OfflineCheck.run</code>의 토큰 없는 첫 확인</h3>
@@ -326,7 +333,84 @@
 </section>
 
 <section class="card">
-  <h2><span class="num">4</span>용어 풀이</h2>
+  <h2><span class="num">4</span>실제 폰에서 찾은 문제 두 가지</h2>
+
+  <h3>(A) 절전 사이 복구 후 다시 끊긴 플러그를 "30분 넘게" 끊긴 것으로 잘못 알린 문제</h3>
+  <ul>
+    <li><b>무슨 일이 있었나</b>: 실제 폰 시험에서 플러그가 22:42에 끊긴 뒤 23:10에 삼성 절전이 앱을 멈춰 00:23까지 확인이 한 번도 돌지 않았어요. 앱이 배터리 최적화 제외 목록에 들어간 뒤 00:48에 확인이 다시 돌았어요. 그런데 플러그는 00:33에 한 번 복구됐다가 00:45에 다시 끊긴 상태였는데도, 앱이 3분 남짓 끊긴 상태를 옛 시각 22:42로 계산해 "30분 넘게"라고 잘못 알렸어요.</li>
+    <li><b>원인</b>: 앱이 멈춰 있던 사이에 플러그가 00:33에 복구된 일을 앱은 한 번도 보지 못해 저장된 <code>since</code>가 여전히 22:42였어요. 그런데 당시 코드는 서버가 준 새 <code>offlineSince</code>(00:45)와 저장된 <code>since</code>(22:42) 중 더 이른 값(<code>Math.min</code>)을 골라 22:42를 그대로 썼기 때문에, 실제 경과 3분(00:48 - 00:45)이 아니라 2시간 6분(00:48 - 22:42)으로 계산했어요.</li>
+  </ul>
+
+  <div class="table-wrap"><table>
+    <tr><th>시각</th><th>실제 상황</th><th>옛 규칙 (<code>Math.min</code> 유지)</th><th>새 규칙 (유효한 <code>offlineSince</code> 신뢰)</th></tr>
+    <tr><td>22:42</td><td>플러그 끊김 (<code>offlineSince</code>=22:42)</td><td><code>since</code>=22:42 저장</td><td><code>since</code>=22:42 저장</td></tr>
+    <tr><td>23:10 ~ 00:23</td><td>삼성 절전으로 앱 멈춤 · 확인 미실행</td><td>23:10 기준 28분 경과라 미알림, <code>since</code>=22:42 남음</td><td>23:10 기준 28분 경과라 미알림, <code>since</code>=22:42 남음</td></tr>
+    <tr><td>00:33</td><td>플러그 복구 (앱은 못 봄)</td><td>모른 채 <code>since</code>=22:42 유지</td><td>모른 채 <code>since</code>=22:42 유지</td></tr>
+    <tr><td>00:45</td><td>플러그 다시 끊김 (<code>offlineSince</code>=00:45)</td><td>—</td><td>—</td></tr>
+    <tr><td>00:48</td><td>배터리 제외 뒤 확인 실행 (<code>offlineSince</code>=00:45 수신)</td><td><code>min(22:42, 00:45)</code> = <b>22:42</b><br>경과 2시간 6분 → <b>오알림 발생</b></td><td>유효한 값 <b>00:45</b>로 갱신<br>경과 3분 → <b>알리지 않음</b> (01:15 이후에만 알림)</td></tr>
+  </table></div>
+
+  <p style="margin:12px 0 4px;"><b>전후 코드 비교 (<code>OfflineAlertRules.java</code>)</b></p>
+<pre><code>// 전: 더 이른 저장값을 지켰어요 (parseOfflineSince가 못 읽으면 nowMs를 돌려줌)
+long reported = parseOfflineSince(device.offlineSince, nowMs);
+record.since = record.since == null ? reported : Math.min(record.since, reported);
+
+// 후: 유효한 offlineSince가 오면 저장값보다 늦어도 믿고, 못 쓸 때만 저장값 → nowMs 순서로 써요
+Long reported = parseOfflineSince(device.offlineSince, nowMs);
+if (reported != null) {
+    record.since = reported;
+} else if (record.since == null) {
+    record.since = nowMs;
+}</code></pre>
+  <div class="why">
+    <div class="drop"><b>받아들인 단점과 주의</b> 알림을 띄우기 전에 홈 서버가 재시작하면 <code>offlineSince</code>가 재시작 뒤 시각으로 새로 잡히므로, 앱도 그 시각부터 30분을 다시 세어 알림이 늦어질 수 있어요. 반대로 이미 알림을 띄운 기기라면 <code>notified == true</code>와 <code>onlineAt</code> 10분 복구 규칙 덕분에 서버가 재시작해도 같은 끊김을 또 알리지는 않아요.</div>
+  </div>
+
+  <h3>(B) 삼성 절전이 백그라운드 확인을 막은 문제와 배터리 제한 안내</h3>
+  <ul>
+    <li><b>무슨 일이 있었나</b>: 실제 폰 시험에서 23:10에 삼성 절전이 앱을 멈춰 00:23까지 1시간 넘게 확인 작업이 한 번도 돌지 못했어요. 앱이 배터리 최적화 제외 목록에 들어간 뒤 00:48에 확인이 다시 돌았어요.</li>
+    <li><b>원인</b>: 배터리 최적화 제한이 걸려 있으면 WorkManager 주기 작업을 등록해도 OS가 백그라운드 실행과 네트워크를 막을 수 있어요. 하지만 설정 화면에는 알림 권한 안내만 있고 배터리 제한 안내가 없어, 사용자가 왜 알림이 안 오는지 알기 어려웠어요.</li>
+  </ul>
+
+  <p style="margin:12px 0 4px;"><b>전후 코드 비교 (<code>AlertGuide.java</code> · <code>SettingsFragment.java</code>)</b></p>
+<pre><code>// 전: 알림 권한 안내만 있고, 배터리 제한 여부 확인이나 화면 복귀 시 재검사가 없었어요
+// (SettingsFragment에서 NotificationPermissionStep 결과에 따라 showAlertPermissionNeeded()만 호출)
+
+// 후 (1) AlertGuide.java — 스위치 · 알림 · 배터리 상태에 따라 안내 하나만 골라요
+public static AlertGuide of(boolean enabled, boolean canNotify, boolean batteryUnrestricted) {
+    if (!enabled) return NONE;
+    if (!canNotify) return PERMISSION;
+    return batteryUnrestricted ? NONE : BATTERY;
+}
+
+// 후 (2) SettingsFragment.java — 화면으로 돌아올 때마다 다시 그리고, 버튼은 앱 정보 화면을 열어요
+@Override
+public void onStart() {
+    super.onStart();
+    renderOfflineAlert();
+}
+
+private void renderOfflineAlert() {
+    boolean enabled = AlertStateStore.isEnabled(requireContext());
+    setAlertSwitch(enabled);
+    showAlertGuide(AlertGuide.of(enabled, OfflineNotifier.canNotify(requireContext()), isBatteryUnrestricted()));
+}
+
+private void openAppDetails() {
+    try {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", requireContext().getPackageName(), null)));
+    } catch (ActivityNotFoundException e) {
+        startActivity(new Intent(Settings.ACTION_SETTINGS));
+    }
+}</code></pre>
+  <div class="why">
+    <div class="drop"><b>받아들인 단점과 주의</b> 버튼이 배터리 제외를 바로 요청하는 창(<code>ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>) 대신 앱 정보 화면을 열기 때문에, 사용자가 직접 "배터리 → 제한 없음"을 찾아 바꿔야 해요. 바로 제외하는 창은 새 권한이 필요하고 Google Play 정책도 제한하고 있어 쓰지 않았어요. 또 알림 권한이 막혀 있으면 배터리를 풀어도 알림이 뜨지 않으므로 <code>AlertGuide.of()</code>는 항상 <code>PERMISSION</code>을 먼저 보이고, 스위치는 켠 채로 두어 설정을 바꾸고 돌아오면 <code>onStart()</code>에서 안내가 자동으로 사라지게 했어요.</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="num">5</span>용어 풀이</h2>
   <ul>
     <li><b>WorkManager (주기 백그라운드 작업)</b>: 앱이 닫혀 있거나 기기가 재부팅된 뒤에도 조건(예: Wi-Fi 연결)이 맞을 때 백그라운드 작업을 다시 실행해 주는 안드로이드 라이브러리예요. 최소 주기가 15분이라 정확한 시각을 맞추기보다 대략적인 간격으로 동작해요.</li>
     <li><b>순수 함수 (Pure Function)</b>: 안드로이드 화면, 저장소, 시스템 시계 같은 바깥 환경에 기대지 않고 전달받은 인자만으로 결과를 계산하는 함수예요. <code>OfflineAlertRules</code>와 <code>HomeNetwork.contains</code>가 대표적이고, 에뮬레이터 없이 아주 빠르게 단위 테스트를 돌릴 수 있어요.</li>
@@ -334,27 +418,30 @@
     <li><b>알림 채널 (Notification Channel)</b>: Android 8.0부터 알림 종류별로 묶어 관리하는 통로예요. 앱 전체 알림이 켜져 있어도 사용자가 시스템 설정에서 <code>"오프라인 알림"</code> 채널만 끌 수 있어서, <code>OfflineNotifier.canNotify()</code>가 앱 알림과 채널 중요도를 함께 확인해요.</li>
     <li><b><code>volatile</code>과 <code>synchronized</code></b>: 여러 스레드가 같은 값을 다룰 때 충돌을 막는 자바 키워드예요. <code>AppVisibility.visible</code>은 한 스레드가 바꾼 값을 다른 스레드가 바로 읽도록 <code>volatile</code>을 쓰고, <code>AlertStateStore</code>와 <code>finish()</code>처럼 읽고·검사하고·저장하는 여러 단계를 묶을 때는 <code>synchronized</code>로 한 번에 한 스레드만 들어가게 잠가요.</li>
     <li><b><code>revision</code> (상태 세대 번호)</b>: 저장된 상태를 지울 때마다(<code>AlertStateStore.reset()</code>) 1씩 올리는 번호예요. 확인 작업이 끝났을 때 시작할 때의 번호와 다르면 그사이 스위치 끄기나 주소 변경이 일어난 것이므로 옛날 결과를 버리는 안전장치예요.</li>
+    <li><b>배터리 최적화 제외 (<code>isIgnoringBatteryOptimizations</code>)</b>: 안드로이드나 제조사 절전 기능이 백그라운드 앱 실행과 네트워크를 멈추지 않도록 "제한 없음"으로 풀어 준 상태인지 확인하는 값이에요. <code>SettingsFragment</code>가 <code>onStart()</code>마다 이 값을 다시 읽어 필요할 때만 배터리 안내를 보여 줘요.</li>
   </ul>
 </section>
 
 <section class="card">
-  <h2><span class="num">5</span>이해도 질문</h2>
+  <h2><span class="num">6</span>이해도 질문</h2>
   <ol>
     <li><code>OfflineAlertRules.onOnline()</code>에서 알림을 띄웠던 기기가 <code>ON</code>이나 <code>OFF</code>로 한 번 보였을 때 바로 알림과 기록을 지우지 않고, 10분 이상 지난 뒤 확인에서도 켜져 있어야 지우는 이유는 무엇일까요?</li>
     <li><code>OfflineCheck.run()</code>이 매번 토큰 없이 E1을 먼저 보내지 않고 <code>state.verifiedNetwork</code>를 저장해 비교하는 이유는 무엇일까요? 만약 폰을 재부팅하면 <code>OfflineCheckWorker.networkKey()</code>는 어떻게 동작할까요?</li>
     <li>사용자가 Android 13 이상 폰에서 시스템 알림 권한 창을 한 번 거절해 다시 띄울 수 없는 상태(<code>askedBefore = true</code>, <code>showRationale = false</code>)일 때, 설정 탭에서 스위치를 켜면 <code>NotificationPermissionStep.next()</code>는 무엇을 돌려주고 화면은 어떻게 반응할까요?</li>
+    <li>스위치가 켜져 있지만 알림도 막혀 있고 배터리도 제한된 상태(<code>AlertGuide.of(true, false, false)</code>)에서 왜 <code>BATTERY</code> 대신 <code>PERMISSION</code>을 돌려줄까요? 또 <code>SettingsFragment</code>가 <code>onStart()</code>마다 <code>renderOfflineAlert()</code>를 부르는 이유는 무엇일까요?</li>
   </ol>
   <details><summary>답 보기</summary>
     <ol>
       <li>서버가 재시작한 직후에는 실제로 끊겨 있는 기기도 첫 점검 전까지 잠깐 <code>OFF</code>로 보이기 때문이에요. 한 번만 보고 기록을 지워 버리면 30분 뒤 똑같은 끊김에 대해 알림을 또 보내게 되므로, 10분 이상 간격으로 두 번 켜진 것을 확인해 진짜 복구인지 가려내요.</li>
       <li>이미 우리 서버임이 확인된 같은 Wi-Fi 연결에서는 토큰 없는 401 확인을 생략해 서버 로그에 인증 실패 기록이 계속 남지 않게 하려는 거예요. <code>networkKey()</code>에는 <code>BOOT_COUNT</code>(부팅 횟수)가 앞부분에 들어가므로, 폰을 재부팅해 네트워크 핸들 번호가 재사용되더라도 새 <code>networkKey</code>가 만들어져 토큰 없이 안전하게 한 번 다시 확인해요.</li>
       <li><code>canNotify</code>가 false이고 <code>canAsk</code>(<code>!askedBefore || showRationale</code>)도 false이므로 <code>NotificationPermissionStep.OPEN_SETTINGS</code>를 돌려줘요. 그러면 <code>SettingsFragment</code>가 <code>showAlertPermissionNeeded()</code>를 불러 스위치를 다시 꺼짐으로 되돌리고, "설정에서 허용" 버튼과 안내 문구를 보여 줘요.</li>
+      <li>알림 자체가 막혀 있으면 백그라운드 확인을 아예 하지 않기 때문에 배터리 제한을 먼저 풀어도 알림이 오지 않아요. 그래서 권한 안내(<code>PERMISSION</code>)를 먼저 보여 줘요. 또 사용자가 버튼으로 시스템 알림 설정이나 앱 정보 화면에 다녀온 뒤 설정 탭으로 돌아오면 화면이 다시 시작되므로, <code>onStart()</code>마다 <code>renderOfflineAlert()</code>를 불러 바뀐 설정을 즉시 반영해 안내를 없애거나 다음 안내로 바꿔요.</li>
     </ol>
   </details>
 </section>
 
 <section class="card">
-  <h2><span class="num">6</span>응용 실습</h2>
+  <h2><span class="num">7</span>응용 실습</h2>
   <div class="notice">
     <b>실습 전 주의</b><br>
     • 원본 코드를 건드리지 않도록 반드시 <b>새 브랜치</b>나 <code>learning/exercise-&lt;이름&gt;/</code> 사본에서 하세요.<br>
@@ -400,9 +487,13 @@
             record = new DeviceRecord();
             state.devices.put(device.id, record);
         }
-        // 서버가 재시작하면 offlineSince가 새로 잡히므로 더 이른 값을 지킨다.
-        long reported = parseOfflineSince(device.offlineSince, nowMs);
-        record.since = record.since == null ? reported : Math.min(record.since, reported);
+        // 앱이 못 본 사이에 복구됐다 다시 끊겼을 수 있어, 저장한 값보다 서버가 알려 준 시각을 믿는다.
+        Long reported = parseOfflineSince(device.offlineSince, nowMs);
+        if (reported != null) {
+            record.since = reported;
+        } else if (record.since == null) {
+            record.since = nowMs;
+        }
         record.onlineAt = null;
 
         if (!record.notified &amp;&amp; nowMs - record.since &gt; offlineLimitMs) {
