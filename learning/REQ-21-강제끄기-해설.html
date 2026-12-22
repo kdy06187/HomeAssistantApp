@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REQ-21 해설 — PC 강제 끄기 확인 창</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --text: #1f2328; --muted: #5f6368; --border: #e0e3e7;
+    --accent: #0066ff; --accent-soft: #e8f0ff; --good: #1a7f37; --good-soft: #e6f4ea;
+    --bad: #c62828; --bad-soft: #fdecea; --warn: #9a6700; --warn-soft: #fff8c5;
+    --code-bg: #f6f8fa; --code-text: #24292f;
+    --svg-box: #ffffff; --svg-line: #5f6368;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --card: #171b21; --text: #e6e8eb; --muted: #9aa3ad; --border: #2b313a;
+      --accent: #5b9dff; --accent-soft: #1b2a44; --good: #57c27a; --good-soft: #15291c;
+      --bad: #ff7b72; --bad-soft: #3a1a1a; --warn: #e3b341; --warn-soft: #2d2410;
+      --code-bg: #0b0e12; --code-text: #d6dde6;
+      --svg-box: #1d232b; --svg-line: #9aa3ad;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.7; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { font-size: 1.8em; margin: 0 0 4px; line-height: 1.3; }
+  header p { margin: 0; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 22px; margin-top: 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.3em; }
+  .card h3 { margin: 22px 0 8px; font-size: 1.08em; }
+  .num { display: inline-block; min-width: 28px; height: 28px; border-radius: 50%; background: var(--accent);
+    color: #fff; text-align: center; line-height: 28px; font-size: .85em; margin-right: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: .92em; background: var(--code-bg);
+    padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; overflow-x: auto; font-size: .86em; line-height: 1.55; margin: 8px 0; }
+  pre code { background: none; padding: 0; }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 680px) { .ba { grid-template-columns: 1fr; } }
+  .ba .label { font-size: .8em; font-weight: 700; margin-bottom: -2px; }
+  .before .label { color: var(--bad); } .after .label { color: var(--good); }
+  .before pre { border-left: 4px solid var(--bad); }
+  .after pre { border-left: 4px solid var(--good); }
+  .why { display: grid; gap: 6px; margin-top: 8px; }
+  .why div { padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
+  .why b { color: var(--accent); }
+  .why .drop { background: var(--bad-soft); } .why .drop b { color: var(--bad); }
+  .notice { padding: 10px 14px; border-radius: 10px; background: var(--warn-soft);
+    border: 1px solid var(--border); margin: 10px 0 14px; font-size: .94em; }
+  .notice b { color: var(--warn); }
+  .flow { width: 100%; height: auto; display: block; }
+  .flow text { fill: var(--text); font-size: 13px; font-family: inherit; }
+  .flow .small { fill: var(--muted); font-size: 11px; }
+  .flow .tag { fill: var(--accent); font-size: 11px; font-weight: 700; }
+  .flow .danger { fill: var(--bad); font-size: 11px; font-weight: 700; }
+  .flow rect { fill: var(--svg-box); stroke: var(--border); stroke-width: 1.5; }
+  .flow .hl { stroke: var(--accent); stroke-width: 2.3; }
+  .flow .warnbox { stroke: var(--bad); stroke-width: 2; }
+  .flow line, .flow path { stroke: var(--svg-line); stroke-width: 1.6; fill: none; }
+  details { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+  summary { cursor: pointer; font-weight: 600; }
+  ol li, ul li { margin: 4px 0; }
+  @media (max-width: 540px) {
+    .card { padding: 16px 14px; }
+    header h1 { font-size: 1.45em; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>REQ-21 해설 — PC 강제 끄기 확인 창</h1>
+  <p>대상 요청: REQ-21 · 대상 파일 8개 · 강제 종료 확인 대화상자 및 <code>force: true</code> 분기</p>
+</header>
+
+<section class="card">
+  <h2><span class="num">1</span>한눈에 보기</h2>
+  <ul>
+    <li><b>무엇</b>: PC를 보통으로 끌 때 서버가 <code>409 PC_AGENT_UNAVAILABLE</code>을 돌려주면 실패 스낵바 대신 "강제로 끌까요?" 확인 창을 띄우고, 사용자가 "강제로 끄기"를 눌렀을 때만 <code>force: true</code>를 실어 한 번 다시 보낸다.</li>
+    <li><b>왜</b>: PC가 종료 신호(에이전트)를 받지 못해 전원을 그대로 둔 상황에서, 묻지도 않고 강제 종료하면 저장하지 않은 작업이 날아가고, 기존에는 다른 409(<code>COMMAND_BLOCKED</code>)와 구분이 없어 강제로 끄는 길 자체가 없었다.</li>
+    <li><b>어떻게</b>: <code>ControlRequest</code>에 선택 필드 <code>Boolean force</code>를 두고, 확인 상태·중복 방지 판단은 <code>ForceOffConfirmation</code>으로 분리했으며, 창 표시는 <code>LiveData&lt;ForceOffPrompt&gt;</code>와 <code>ForceOffDialog</code>로 회전·프로세스 복원까지 안전하게 연결했다.</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <tr><th>파일</th><th>역할</th><th>변경 요약</th></tr>
+    <tr><td><code>dto/ControlRequest.java</code></td><td>제어 요청 DTO</td><td>선택 필드 <code>Boolean force</code>와 <code>forceOff(deviceId)</code> 팩토리 메서드 추가</td></tr>
+    <tr><td><code>viewmodel/ControlOutcome.java</code></td><td>응답 결과 분류</td><td>409 응답 중 <code>PC_AGENT_UNAVAILABLE</code>을 기존 <code>BLOCKED</code>와 분리</td></tr>
+    <tr><td><code>network/ErrorMessages.java</code></td><td>오류 코드별 안내 문구</td><td>비정상 경로(ON 명령·재실패 등) 폴백용 <code>PC_AGENT_UNAVAILABLE</code> 문구 추가</td></tr>
+    <tr><td><code>viewmodel/ForceOffPrompt.java</code></td><td>확인 창 데이터(새 파일)</td><td>기기 ID·이름을 보관하고 조사·기본 문구(<code>"PC가…"</code>)를 조합하는 <code>message()</code> 제공</td></tr>
+    <tr><td><code>viewmodel/ForceOffConfirmation.java</code></td><td>확인 상태·중복 방지(새 파일)</td><td><code>ask</code>/<code>cancel</code>/<code>confirm</code>으로 1회만 확인·전송되도록 제어(순수 Java)</td></tr>
+    <tr><td><code>viewmodel/DeviceViewModel.java</code></td><td>제어 흐름·상태 보유</td><td><code>send(ControlRequest)</code> 통합, <code>forceOffPrompt</code> 발행, <code>confirmForceOff</code>/<code>cancelForceOff</code> 추가</td></tr>
+    <tr><td><code>fragment/ForceOffDialog.java</code></td><td>확인 대화상자 UI(새 파일)</td><td><code>DialogFragment</code>로 창 표시, 오류색 버튼, <code>onCancel</code> 취소 처리, 상태 <code>null</code> 시 자동 닫힘</td></tr>
+    <tr><td><code>MainActivity.java</code></td><td>전역 UI 관찰</td><td><code>getForceOffPrompt()</code>를 관찰해 <code>ForceOffDialog.show(...)</code> 호출</td></tr>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2><span class="num">2</span>흐름 그림 — "PC 끄기"가 확인 창을 거쳐 강제 종료될 때</h2>
+  <svg class="flow" viewBox="0 0 880 345" role="img" aria-label="PC 강제 끄기 확인 흐름">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-line)"/>
+      </marker>
+    </defs>
+
+    <!-- 1행: 끄기 -> 409 -> 상태 복원 -> 확인 창 -->
+    <rect x="12" y="18" width="166" height="64" rx="10"/>
+    <text x="95" y="44" text-anchor="middle">스위치 끄기</text>
+    <text x="95" y="64" text-anchor="middle" class="small">controlDevice("OFF")</text>
+
+    <rect x="206" y="18" width="214" height="64" rx="10"/>
+    <text x="313" y="44" text-anchor="middle">서버 409 응답</text>
+    <text x="313" y="64" text-anchor="middle" class="small">PC_AGENT_UNAVAILABLE</text>
+
+    <rect x="448" y="18" width="204" height="64" rx="10" class="hl"/>
+    <text x="550" y="44" text-anchor="middle">원래 상태 복원</text>
+    <text x="550" y="64" text-anchor="middle" class="small">ask() → 확인 대기 저장</text>
+
+    <rect x="680" y="18" width="188" height="64" rx="10" class="hl"/>
+    <text x="774" y="44" text-anchor="middle">확인 창 표시</text>
+    <text x="774" y="64" text-anchor="middle" class="small">ForceOffDialog (회전 유지)</text>
+
+    <line x1="178" y1="50" x2="204" y2="50" marker-end="url(#arrow)"/>
+    <line x1="420" y1="50" x2="446" y2="50" marker-end="url(#arrow)"/>
+    <line x1="652" y1="50" x2="678" y2="50" marker-end="url(#arrow)"/>
+
+    <!-- 분기선 -->
+    <path d="M 774 82 L 774 114 L 195 114 L 195 144" marker-end="url(#arrow)"/>
+    <path d="M 774 114 L 635 114 L 635 144" marker-end="url(#arrow)"/>
+
+    <!-- 2행 좌: 취소 -->
+    <rect x="20" y="146" width="350" height="68" rx="10"/>
+    <text x="195" y="172" text-anchor="middle">취소 · 바깥 누름 · 뒤로 가기</text>
+    <text x="195" y="193" text-anchor="middle" class="small">cancelForceOff() → 요청 없음 · 원래 상태 유지</text>
+
+    <!-- 2행 우: 강제로 끄기 -->
+    <rect x="435" y="146" width="400" height="68" rx="10" class="warnbox"/>
+    <text x="635" y="172" text-anchor="middle" class="danger" style="font-size:13px;">"강제로 끄기" 누름</text>
+    <text x="635" y="193" text-anchor="middle" class="small">대기 먼저 비우고 force: true 1회만 전송</text>
+
+    <!-- 3행: 202 -> 45초 예약 표시 -->
+    <path d="M 635 214 L 635 238 L 495 238 L 495 260" marker-end="url(#arrow)"/>
+
+    <rect x="390" y="262" width="210" height="64" rx="10"/>
+    <text x="495" y="288" text-anchor="middle">서버 202 응답</text>
+    <text x="495" y="308" text-anchor="middle" class="small">기존 ACCEPTED 분기 진입</text>
+
+    <rect x="635" y="262" width="233" height="64" rx="10" class="hl"/>
+    <text x="751" y="288" text-anchor="middle">45초 예약 표시</text>
+    <text x="751" y="308" text-anchor="middle" class="small">남은 초 카운트다운 · 켜면 예약 취소</text>
+
+    <line x1="600" y1="294" x2="633" y2="294" marker-end="url(#arrow)"/>
+  </svg>
+  <p>확인을 띄우기 전에 <code>setPendingCommand(null)</code>, <code>finishLoading(targetId, null)</code>, <code>resumeScheduledRecheck(targetId)</code>로 로딩을 먼저 풀어 둔다. 덕분에 취소나 뒤로 가기를 눌러도 별도 복구 없이 원래 켜짐 상태가 그대로 남는다.</p>
+</section>
+
+<section class="card">
+  <h2><span class="num">3</span>코드 해설</h2>
+
+  <h3>(가) <code>Boolean force</code>와 <code>null</code>이면 Gson이 키를 빼는 것</h3>
+  <pre><code>    // boolean이면 false도 JSON에 실린다. null이면 Gson이 키를 뺀다.
+    @SerializedName("force")
+    public Boolean force;
+
+    public ControlRequest(String deviceId,String command) {
+        this.deviceId = deviceId;
+        this.command = command;
+    }
+
+    public static ControlRequest forceOff(String deviceId) {
+        ControlRequest request = new ControlRequest(deviceId, "OFF");
+        request.force = Boolean.TRUE;
+        return request;
+    }</code></pre>
+  <div class="why">
+    <div><b>무엇을 하나</b> <code>ControlRequest</code>에 원시 타입 <code>boolean</code> 대신 래퍼 타입 <code>Boolean</code>으로 <code>force</code> 필드를 두고, 일반 생성자에서는 값을 넣지 않아 <code>null</code>로 둔다. 강제 끄기를 보낼 때만 <code>ControlRequest.forceOff(deviceId)</code>가 <code>Boolean.TRUE</code>를 채운다.</div>
+    <div><b>왜 이렇게 했나</b> 앱의 Retrofit/Gson 기본 설정은 값이 <code>null</code>인 필드를 JSON 문자열에서 생략한다. 따라서 보통 끄기·켜기 요청과 실패 뒤 "다시 시도" 요청에는 <code>"force"</code> 키 자체가 들어가지 않고, 사용자가 확인 창에서 허락했을 때만 <code>"force": true</code>가 실린다.</div>
+    <div class="drop"><b>빼면 어떻게 되나</b> 원시 타입 <code>boolean force</code>를 쓰면 기본값이 <code>false</code>이므로 모든 제어 요청 JSON에 <code>"force": false</code>가 들어가 계약(보통 요청에는 키 생략)과 직렬화 테스트(<code>DtoKeysTest</code>)를 깨뜨린다.</div>
+  </div>
+
+  <h3>(나) <code>ForceOffConfirmation.ask</code> / <code>confirm</code> — 먼저 지우고 보내는 이유</h3>
+  <pre><code>    /** 확인을 받아야 하면 기다리기 시작하고 true. false면 보통 실패로 처리한다. */
+    boolean ask(ControlOutcome outcome, ControlRequest request, String deviceName) {
+        if (outcome != ControlOutcome.PC_AGENT_UNAVAILABLE) return false;
+        if (!"OFF".equals(request.command)) return false;
+        // 강제 요청까지 거절됐을 때 다시 물으면 확인 창이 끝없이 반복된다.
+        if (Boolean.TRUE.equals(request.force)) return false;
+        if (waiting != null &amp;&amp; !waiting.deviceId.equals(request.deviceId)) return false;
+
+        waiting = new ForceOffPrompt(request.deviceId, deviceName);
+        return true;
+    }</code></pre>
+  <pre><code>    void confirm(String deviceId, Consumer&lt;ControlRequest&gt; sender) {
+        if (waiting == null || !waiting.deviceId.equals(deviceId)) return;
+        // 먼저 지워야 버튼을 빠르게 두 번 눌러도 한 번만 보낸다.
+        waiting = null;
+        sender.accept(ControlRequest.forceOff(deviceId));
+    }</code></pre>
+  <div class="why">
+    <div><b>무엇을 하나</b> <code>ask</code>는 <code>PC_AGENT_UNAVAILABLE</code>이면서 <code>"OFF"</code> 명령이고 아직 <code>force</code>가 <code>true</code>가 아닐 때(그리고 다른 기기의 확인이 열려 있지 않을 때)만 대기 상태 <code>waiting</code>을 저장한다. <code>confirm</code>은 대기 중인 기기가 맞으면 <b>먼저 <code>waiting = null</code>로 비운 뒤</b> <code>sender</code>를 호출한다.</div>
+    <div><b>왜 이렇게 했나</b> (1) <code>force: true</code> 요청까지 다시 409를 받았을 때 확인 창이 끝없이 반복되는 것을 막는다. (2) 사용자가 "강제로 끄기" 버튼을 빠르게 두 번 연속 눌러도 첫 번째 호출이 이미 <code>waiting</code>을 비웠기 때문에 두 번째 호출은 <code>waiting == null</code>에 걸려 바로 돌아간다. 또한 Android 의존성이 없는 순수 Java 클래스라 단위 테스트로 경계 조건을 검증하기 쉽다.</div>
+    <div class="drop"><b>빼면 어떻게 되나</b> <code>waiting = null</code>을 빼거나 전송 뒤로 미루면 연타 시 강제 종료 요청이 여러 번 나가고, <code>Boolean.TRUE.equals(request.force)</code> 검사를 빼면 강제 요청이 거절될 때마다 확인 창이 무한 루프처럼 다시 뜬다.</div>
+  </div>
+
+  <h3>(다) 1회 이벤트(<code>OneTimeEvent</code>) 대신 상태 <code>LiveData</code>를 쓴 이유와 회전</h3>
+  <pre><code>    private final ForceOffConfirmation forceOffConfirmation = new ForceOffConfirmation();
+    // 답을 기다리는 확인, 없으면 null. 처음부터 null을 넣어 둬야 프로세스가 복원됐을 때 남은 창이 값을 받고 닫힌다.
+    private final MutableLiveData&lt;ForceOffPrompt&gt; forceOffPrompt = new MutableLiveData&lt;&gt;(null);
+    public LiveData&lt;ForceOffPrompt&gt; getForceOffPrompt() { return forceOffPrompt; }</code></pre>
+  <pre><code>    public static void show(FragmentManager fm, ForceOffPrompt prompt) {
+        // 회전하면 시스템이 창을 되살리므로, 이미 있으면 새로 띄우지 않는다.
+        if (fm.isStateSaved() || fm.findFragmentByTag(TAG) != null) return;
+        ForceOffDialog dialog = new ForceOffDialog();
+        Bundle args = new Bundle();
+        args.putString(ARG_DEVICE_ID, prompt.deviceId);
+        args.putString(ARG_MESSAGE, prompt.message());
+        dialog.setArguments(args);
+        dialog.show(fm, TAG);
+    }</code></pre>
+  <pre><code>        viewModel = new ViewModelProvider(requireActivity()).get(DeviceViewModel.class);
+        // 프로세스가 죽었다 살아나면 창만 남고 기다리는 확인은 없다.
+        viewModel.getForceOffPrompt().observe(this, prompt -> {
+            if (prompt == null) dismissAllowingStateLoss();
+        });</code></pre>
+  <div class="why">
+    <div><b>무엇을 하나</b> 확인 대기를 소비형 <code>OneTimeEvent</code>가 아닌 상태형 <code>LiveData&lt;ForceOffPrompt&gt;</code>(초기값 <code>null</code>)로 둔다. <code>MainActivity</code>는 <code>prompt != null</code>일 때 태그 중복을 피하면서 <code>ForceOffDialog.show</code>를 호출하고, 창 자체는 <code>prompt == null</code>을 관찰해 스스로 닫힌다.</div>
+    <div><b>왜 이렇게 했나</b> 스낵바는 잠깐 뜨고 끝나는 1회 이벤트지만, 확인 창은 사용자가 누를 때까지 유지되어야 하는 상태다. 화면이 회전하면 <code>FragmentManager</code>가 <code>ForceOffDialog</code>를 자동 복원하는데, <code>findFragmentByTag(TAG) != null</code> 가드 덕분에 창이 두 개 겹쳐 뜨지 않는다. 반면 앱이 백그라운드에서 프로세스 종료 후 복원되면 <code>ViewModel</code>이 새로 만들어져 <code>forceOffPrompt</code>가 초기값 <code>null</code>이 되며, 복원된 창이 그 <code>null</code>을 받아 스스로 닫히므로 "대기 상태 없는 고아 창"이 남지 않는다.</div>
+    <div class="drop"><b>빼면 어떻게 되나</b> 태그 중복 검사를 빼면 회전할 때마다 확인 창이 하나씩 더 겹친다. 초기값 <code>null</code>과 <code>prompt == null</code> 닫기를 빼면 프로세스 복원 뒤 껍데기만 남은 창에서 "강제로 끄기"를 눌러도 아무 동작도 하지 않게 된다.</div>
+  </div>
+
+  <h3>(라) <code>onCancel</code>과 <code>onDismiss</code>의 차이</h3>
+  <pre><code>                .setPositiveButton("강제로 끄기", (d, which) -> viewModel.confirmForceOff(deviceId))
+                .setNegativeButton("취소", (d, which) -> viewModel.cancelForceOff())</code></pre>
+  <pre><code>    /** 바깥 누름·뒤로 가기. onDismiss는 회전 때도 불리므로 거기서 취소하지 않는다. */
+    @Override
+    public void onCancel(@NonNull DialogInterface dialog) {
+        super.onCancel(dialog);
+        viewModel.cancelForceOff();
+    }</code></pre>
+  <div class="why">
+    <div><b>무엇을 하나</b> "취소" 버튼은 <code>NegativeButton</code> 콜백에서, 바깥 터치와 뒤로 가기 버튼은 <code>onCancel</code>에서 <code>viewModel.cancelForceOff()</code>를 호출한다. <code>onDismiss</code>는 오버라이드하지 않는다.</div>
+    <div><b>왜 이렇게 했나</b> <code>DialogFragment</code>에서 <code>onDismiss</code>는 창이 화면에서 내려가는 <b>모든</b> 순간(확인 클릭, 취소 클릭, 바깥 누름, 그리고 <b>화면 회전으로 기존 뷰가 파괴될 때</b>까지) 호출된다. 반면 <code>onCancel</code>은 사용자가 바깥을 누르거나 뒤로 가기를 눌러 명시적으로 취소했을 때만 호출되고, 화면 회전 때는 호출되지 않는다.</div>
+    <div class="drop"><b>빼면 어떻게 되나</b> <code>onDismiss</code>에 <code>cancelForceOff()</code>를 넣으면 확인 창을 띄워 두고 화면을 회전하는 순간 대기가 취소되어 창이 사라져 버린다. 반대로 <code>onCancel</code> 자체를 빼면 뒤로 가기로 창을 닫은 뒤에도 <code>forceOffPrompt</code>가 남아 있어 다음 회전 시 창이 다시 뜨고 다른 기기 확인도 막힌다.</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="num">4</span>용어 풀이</h2>
+  <ul>
+    <li><b>409 Conflict (<code>PC_AGENT_UNAVAILABLE</code>)</b>: 요청 문법은 맞지만 현재 대상 상태와 충돌해 바로 처리할 수 없다는 HTTP 응답. 여기서는 PC가 종료 신호를 받지 못해 전원을 그대로 뒀음을 뜻한다.</li>
+    <li><b>202 Accepted</b>: "요청을 받았고 잠시 뒤 처리할게요"라는 HTTP 응답. 강제 끄기가 접수되면 기존 45초 예약 카운트다운 흐름으로 이어진다.</li>
+    <li><b>래퍼 타입(<code>Boolean</code>) vs 기본형(<code>boolean</code>)</b>: <code>boolean</code>은 <code>true</code>/<code>false</code>만 표현하지만 <code>Boolean</code>은 <code>null</code>("아예 없음")을 표현할 수 있다. Gson이 <code>null</code> 필드를 생략하는 성질과 맞물려 선택적 JSON 키에 쓴다.</li>
+    <li><b><code>DialogFragment</code>와 태그(<code>TAG</code>)</b>: Activity가 회전으로 재생성되어도 <code>FragmentManager</code>가 자동으로 다시 띄워 주는 대화상자 컴포넌트. <code>findFragmentByTag</code>로 이미 떠 있는지 검사해 중복 생성을 막는다.</li>
+    <li><b>상태 <code>LiveData</code> vs <code>OneTimeEvent</code></b>: <code>LiveData</code>는 "지금 어떤 상태인가"를 계속 들고 있어 새 화면이 붙을 때마다 현재 값을 알려 주고, <code>OneTimeEvent</code>는 스낵바처럼 한 번만 소비하고 끝내는 알림에 쓴다.</li>
+    <li><b><code>onCancel</code> vs <code>onDismiss</code></b>: <code>onCancel</code>은 바깥 터치·뒤로 가기 같은 취소 동작에만 불리고, <code>onDismiss</code>는 확인·취소·회전 등 창이 닫히는 모든 경우에 불린다.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2><span class="num">5</span>이해도 질문</h2>
+  <ol>
+    <li>보통 끄기(<code>force</code> 없음)가 409 <code>PC_AGENT_UNAVAILABLE</code>을 받은 뒤, 사용자가 확인 창에서 <b>뒤로 가기</b>를 눌렀다. 서버로 네트워크 요청이 몇 번 더 갈까? 그리고 타일의 상태 표시는 어떻게 보일까?</li>
+    <li>확인 창이 열린 상태에서 스마트폰을 가로로 <b>회전</b>했다. 창이 닫혀 버리지 않고 그대로 유지되는 이유를 <code>onCancel</code>·<code>onDismiss</code>와 연결해 설명해 보자.</li>
+    <li>만약 <code>force: true</code>로 보낸 강제 끄기 요청마저 서버에서 409 <code>PC_AGENT_UNAVAILABLE</code>이 돌아왔다면, 확인 창이 또 뜰까? 코드의 어느 줄이 이를 결정하나?</li>
+  </ol>
+  <details><summary>답 보기</summary>
+    <ol>
+      <li>추가 요청은 <b>0번</b>이다. 뒤로 가기는 <code>onCancel</code> → <code>cancelForceOff()</code>만 호출해 대기 상태를 비운다. 타일은 409 직후 이미 <code>setPendingCommand(null)</code>과 <code>finishLoading(targetId, null)</code>로 로딩을 풀어 뒀기 때문에 원래 켜짐 상태가 그대로 유지된다.</li>
+      <li>회전할 때 <code>DialogFragment</code>의 <code>onDismiss</code>는 호출되지만 <code>onCancel</code>은 호출되지 않는다. 취소 로직을 <code>onCancel</code>에만 두었기 때문에 <code>ViewModel</code>의 <code>forceOffPrompt</code>가 지워지지 않고, 회전 뒤 새로 붙은 화면에서도 창이 유지된다.</li>
+      <li>다시 뜨지 않고 일반 실패 스낵바로 처리된다. <code>ForceOffConfirmation.ask</code> 안의 <code>if (Boolean.TRUE.equals(request.force)) return false;</code>가 <code>false</code>를 돌려주어 확인 창 분기를 건너뛰고 <code>switch (outcome)</code>의 실패 처리(<code>ErrorMessages</code> 문구)로 넘어가기 때문이다.</li>
+    </ol>
+  </details>
+</section>
+
+<section class="card">
+  <h2><span class="num">6</span>응용 실습</h2>
+  <div class="notice">
+    <b>실습 전 주의</b><br>
+    • 원본 코드를 망가뜨리지 않도록 반드시 <b>새 브랜치</b>나 <code>learning/exercise-&lt;이름&gt;/</code> 사본에서 진행하세요.<br>
+    • 모든 확인은 <b>단위 테스트로만 검증</b>하고, <b>실제 PC에 강제 끄기 요청을 보내지 마세요.</b>
+  </div>
+
+  <h3>실습 1 — 공백 이름도 기본 호칭("PC가")으로 폴백하기</h3>
+  <ul>
+    <li><b>목표</b>: <code>ForceOffPrompt.message()</code>에 <code>"   "</code>처럼 공백만 있는 이름이 들어왔을 때도 <code>null</code>·빈 문자열과 똑같이 <code>"PC가 종료 신호를 받지 못해서..."</code>를 반환하도록 고친다. (<code>~해요</code> 말투 유지)</li>
+    <li><b>고칠 파일</b>: <code>viewmodel/ForceOffPrompt.java</code>, 새 단위 테스트 파일(예: <code>ForceOffPromptTest.java</code>)</li>
+    <li><b>완료 기준</b>: <code>deviceName</code>이 <code>null</code>, <code>""</code>, <code>"   "</code>일 때 모두 <code>"PC가"</code>로 시작하고, <code>"작업 컴퓨터"</code>일 때는 <code>"‘작업 컴퓨터’가"</code>로 시작하는 단위 테스트 통과 + 기존 말투 검사 테스트(<code>PoliteToneTest</code>) 통과.</li>
+  </ul>
+  <details><summary>힌트</summary>
+    <p>현재 <code>boolean hasName = deviceName != null &amp;&amp; !deviceName.isEmpty();</code>는 앞뒤 공백을 제거하지 않는다. <code>trim().isEmpty()</code>를 쓰면 공백만 있는 문자열도 걸러낼 수 있다.</p>
+  </details>
+  <details><summary>정답 예시</summary>
+    <pre><code>// ForceOffPrompt.java
+public String message() {
+    String trimmed = deviceName != null ? deviceName.trim() : "";
+    boolean hasName = !trimmed.isEmpty();
+    String subject = hasName
+            ? "‘" + trimmed + "’" + ControlFailure.subjectParticle(trimmed)
+            : "PC가";
+    return subject + " 종료 신호를 받지 못해서 전원을 그대로 뒀어요. "
+            + "강제로 끄면 저장하지 않은 작업을 잃을 수 있어요.";
+}</code></pre>
+  </details>
+
+  <h3>실습 2 — <code>ForceOffConfirmation</code> 방어 코드와 경계 조건 테스트 완성하기</h3>
+  <ul>
+    <li><b>목표</b>: (1) <code>ask()</code>에 <code>request == null</code> 또는 <code>request.deviceId == null</code>이 들어와도 예외 없이 <code>false</code>를 반환하게 보호하고, (2) 다른 기기 확인 중 덮어쓰기 방지와 빠른 두 번 확인 시 1회 전송을 단위 테스트로 검증한다.</li>
+    <li><b>고칠 파일</b>: <code>viewmodel/ForceOffConfirmation.java</code>, 단위 테스트 파일(<code>ForceOffConfirmationTest.java</code>)</li>
+    <li><b>완료 기준</b>:
+      <ol>
+        <li><code>request == null</code>, <code>request.deviceId == null</code>일 때 <code>ask()</code>가 <code>false</code>를 반환하고 <code>waiting()</code>은 <code>null</code>이다.</li>
+        <li>기기 A가 대기 중일 때 기기 B로 <code>ask()</code>를 부르면 <code>false</code>를 반환하고 <code>waiting().deviceId</code>는 <code>"A"</code>로 남는다.</li>
+        <li><code>confirm("A", sender)</code>를 두 번 연속 호출해도 <code>sender</code>가 정확히 1번만 불린다.</li>
+      </ol>
+    </li>
+  </ul>
+  <details><summary>힌트</summary>
+    <p><code>ask</code> 맨 앞줄에 <code>if (request == null || request.deviceId == null) return false;</code>를 추가하면 뒤쪽의 <code>request.command</code>·<code>request.deviceId</code> 접근에서 <code>NullPointerException</code>이 나지 않는다. 테스트에서는 <code>List&lt;ControlRequest&gt; sent = new ArrayList&lt;&gt;();</code>를 <code>sender</code>로 넘겨 <code>sent::add</code>처럼 호출 횟수와 <code>force</code> 값을 확인한다.</p>
+  </details>
+  <details><summary>정답 예시</summary>
+    <pre><code>// ForceOffConfirmation.java (ask 앞부분 추가)
+if (request == null || request.deviceId == null) return false;
+
+// ForceOffConfirmationTest.java (핵심 검증 예시)
+ForceOffConfirmation conf = new ForceOffConfirmation();
+assertFalse(conf.ask(ControlOutcome.PC_AGENT_UNAVAILABLE, new ControlRequest(null, "OFF"), "PC"));
+assertTrue(conf.ask(ControlOutcome.PC_AGENT_UNAVAILABLE, new ControlRequest("A", "OFF"), "PC A"));
+assertFalse(conf.ask(ControlOutcome.PC_AGENT_UNAVAILABLE, new ControlRequest("B", "OFF"), "PC B"));
+assertEquals("A", conf.waiting().deviceId);
+
+List&lt;ControlRequest&gt; sent = new ArrayList&lt;&gt;();
+conf.confirm("A", sent::add);
+conf.confirm("A", sent::add);
+assertEquals(1, sent.size());
+assertEquals(Boolean.TRUE, sent.get(0).force);</code></pre>
+  </details>
+</section>
+</main>
+</body>
+</html>

@@ -68,6 +68,11 @@ public class DeviceViewModel extends ViewModel {
     private final MutableLiveData<OneTimeEvent<ControlFailure>> controlFailure = new MutableLiveData<>();
     public LiveData<OneTimeEvent<ControlFailure>> getControlFailure() { return controlFailure; }
 
+    private final ForceOffConfirmation forceOffConfirmation = new ForceOffConfirmation();
+    // 답을 기다리는 확인, 없으면 null. 처음부터 null을 넣어 둬야 프로세스가 복원됐을 때 남은 창이 값을 받고 닫힌다.
+    private final MutableLiveData<ForceOffPrompt> forceOffPrompt = new MutableLiveData<>(null);
+    public LiveData<ForceOffPrompt> getForceOffPrompt() { return forceOffPrompt; }
+
     // 등록 작업 폴링 상태. 메인 스레드에서만 바뀐다.
     private Device pairingDevice;
     private Runnable pollRunnable;
@@ -210,11 +215,28 @@ public class DeviceViewModel extends ViewModel {
     }
 
     public void controlDevice(String targetId, String command) {
+        send(new ControlRequest(targetId, command));
+    }
+
+    public void confirmForceOff(String deviceId) {
+        forceOffConfirmation.confirm(deviceId, request -> {
+            forceOffPrompt.setValue(forceOffConfirmation.waiting());
+            send(request);
+        });
+    }
+
+    public void cancelForceOff() {
+        forceOffConfirmation.cancel();
+        forceOffPrompt.setValue(forceOffConfirmation.waiting());
+    }
+
+    private void send(ControlRequest request) {
+        String targetId = request.deviceId;
+        String command = request.command;
         cancelRecheck(targetId);
         updateDevice(targetId, device -> device.setPendingCommand(command));
         beginLoading(targetId);
 
-        ControlRequest request = new ControlRequest(targetId, command);
         RetrofitClient.getApi().controlDevice(request).enqueue(new Callback<ControlResponse>() {
             @Override
             public void onResponse(Call<ControlResponse> call, Response<ControlResponse> response) {
@@ -222,6 +244,12 @@ public class DeviceViewModel extends ViewModel {
                 ApiError error = response.isSuccessful() ? null : ApiError.from(response);
                 ControlOutcome outcome = ControlOutcome.of(response.code(), error);
                 updateDevice(targetId, device -> device.setPendingCommand(null));
+                if (forceOffConfirmation.ask(outcome, request, currentName(targetId))) {
+                    resumeScheduledRecheck(targetId);
+                    finishLoading(targetId, null);
+                    forceOffPrompt.setValue(forceOffConfirmation.waiting());
+                    return;
+                }
                 switch (outcome) {
                     case DONE:
                         ScheduledCommands.Entry cancelled = scheduled.get(targetId);

@@ -22,11 +22,19 @@ public class ControlOutcomeTest {
     @Test
     public void contractFailures() {
         assertEquals(ControlOutcome.BLOCKED, ControlOutcome.of(409, error(409, "COMMAND_BLOCKED")));
+        assertEquals(ControlOutcome.PC_AGENT_UNAVAILABLE, ControlOutcome.of(409, error(409, "PC_AGENT_UNAVAILABLE")));
         assertEquals(ControlOutcome.UNREACHABLE, ControlOutcome.of(502, error(502, "DEVICE_UNREACHABLE")));
         assertEquals(ControlOutcome.DEVICE_GONE, ControlOutcome.of(404, error(404, "DEVICE_NOT_FOUND")));
         assertEquals(ControlOutcome.FAILED, ControlOutcome.of(400, error(400, "INVALID_REQUEST")));
         assertEquals(ControlOutcome.FAILED, ControlOutcome.of(401, error(401, "UNAUTHORIZED")));
         assertEquals(ControlOutcome.FAILED, ControlOutcome.of(500, error(500, "INTERNAL_ERROR")));
+    }
+
+    @Test
+    public void conflictWithoutPcAgentCode_isBlocked() {
+        assertEquals(ControlOutcome.BLOCKED, ControlOutcome.of(409, error(409, "UNKNOWN_CONFLICT")));
+        assertEquals(ControlOutcome.BLOCKED, ControlOutcome.of(409, ApiError.parse(409, "")));
+        assertEquals(ControlOutcome.BLOCKED, ControlOutcome.of(409, null));
     }
 
     @Test
@@ -45,6 +53,7 @@ public class ControlOutcomeTest {
     public void onlyUnreachable_showsOffline() {
         assertEquals("OFFLINE", ControlOutcome.UNREACHABLE.failedState());
         assertNull(ControlOutcome.BLOCKED.failedState());
+        assertNull(ControlOutcome.PC_AGENT_UNAVAILABLE.failedState());
         assertNull(ControlOutcome.DEVICE_GONE.failedState());
         assertNull(ControlOutcome.FAILED.failedState());
     }
