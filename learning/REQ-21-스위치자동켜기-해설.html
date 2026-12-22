@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REQ-21 해설 — 상세 화면 스위치 자동 켜짐 방지</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --text: #1f2328; --muted: #5f6368; --border: #e0e3e7;
+    --accent: #0066ff; --accent-soft: #e8f0ff; --good: #1a7f37; --good-soft: #e6f4ea;
+    --bad: #c62828; --bad-soft: #fdecea; --warn: #9a6700; --warn-soft: #fff8c5;
+    --code-bg: #f6f8fa; --code-text: #24292f;
+    --svg-box: #ffffff; --svg-line: #5f6368;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --card: #171b21; --text: #e6e8eb; --muted: #9aa3ad; --border: #2b313a;
+      --accent: #5b9dff; --accent-soft: #1b2a44; --good: #57c27a; --good-soft: #15291c;
+      --bad: #ff7b72; --bad-soft: #3a1a1a; --warn: #e3b341; --warn-soft: #2d2410;
+      --code-bg: #0b0e12; --code-text: #d6dde6;
+      --svg-box: #1d232b; --svg-line: #9aa3ad;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.7; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { font-size: 1.75em; margin: 0 0 4px; line-height: 1.3; }
+  header p { margin: 0; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 22px; margin-top: 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.28em; }
+  .card h3 { margin: 20px 0 8px; font-size: 1.06em; }
+  .num { display: inline-block; min-width: 28px; height: 28px; border-radius: 50%; background: var(--accent);
+    color: #fff; text-align: center; line-height: 28px; font-size: .85em; margin-right: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: .92em; background: var(--code-bg);
+    padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: var(--code-text); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; overflow-x: auto; font-size: .85em; line-height: 1.55; margin: 8px 0; }
+  pre code { background: none; padding: 0; }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 680px) { .ba { grid-template-columns: 1fr; } }
+  .ba .label { font-size: .82em; font-weight: 700; margin-bottom: -2px; }
+  .before .label { color: var(--bad); } .after .label { color: var(--good); }
+  .before pre { border-left: 4px solid var(--bad); }
+  .after pre { border-left: 4px solid var(--good); }
+  .why { display: grid; gap: 6px; margin-top: 8px; }
+  .why div { padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
+  .why b { color: var(--accent); }
+  .why .drop { background: var(--bad-soft); } .why .drop b { color: var(--bad); }
+  .notice { padding: 10px 14px; border-radius: 10px; background: var(--warn-soft);
+    border: 1px solid var(--border); margin: 10px 0 14px; font-size: .94em; }
+  .notice b { color: var(--warn); }
+  .svg-wrap { overflow-x: auto; }
+  .flow { width: 100%; min-width: 620px; height: auto; display: block; }
+  .flow text { fill: var(--text); font-size: 13px; font-family: inherit; }
+  .flow .small { fill: var(--muted); font-size: 11px; }
+  .flow .row-bad { fill: var(--bad); font-size: 12px; font-weight: 700; }
+  .flow .row-good { fill: var(--good); font-size: 12px; font-weight: 700; }
+  .flow .danger { fill: var(--bad); font-size: 13px; font-weight: 700; }
+  .flow .ok { fill: var(--good); font-size: 13px; font-weight: 700; }
+  .flow rect { fill: var(--svg-box); stroke: var(--border); stroke-width: 1.5; }
+  .flow .hl { stroke: var(--good); stroke-width: 2.2; }
+  .flow .warnbox { stroke: var(--bad); stroke-width: 2.2; }
+  .flow line { stroke: var(--svg-line); stroke-width: 1.6; fill: none; }
+  details { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+  summary { cursor: pointer; font-weight: 600; }
+  ol li, ul li { margin: 4px 0; }
+  @media (max-width: 540px) {
+    .card { padding: 16px 14px; }
+    header h1 { font-size: 1.4em; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>REQ-21 해설 — 상세 화면 스위치 자동 켜짐 방지</h1>
+  <p>대상 요청: REQ-21 · 관련 파일 3개 · <code>bind()</code> 갱신 중 스위치 리스너 임시 해제</p>
+</header>
+
+<section class="card">
+  <h2><span class="num">1</span>한눈에 보기</h2>
+  <ul>
+    <li><b>무엇</b>: 상세 화면(<code>StatusCard</code>)에서 스위치를 코드로 갱신할 때 <code>setChecked()</code> 직전에 체크 리스너를 떼었다가 직후 다시 붙여, 거절 응답 직후 <code>ON</code> 명령이 저절로 나가는 버그를 막았다.</li>
+    <li><b>왜</b>: PC를 끄자 서버가 409로 거절했는데, 짧게 누른 뒤에도 눌림 표시(<code>pressed</code>)가 잠깐 남는 사이 <code>bind()</code>가 <code>setChecked(true)</code>를 부르자 리스너가 <code>isPressed() == true</code>를 보고 사용자 조작으로 착각해 OFF 22ms 뒤 ON 요청을 보내 버렸다.</li>
+    <li><b>어떻게</b>: 홈 타일처럼 갱신 전에 <code>setOnCheckedChangeListener(null)</code>로 떼고 다시 붙이도록 고쳤으며(꾸미기 시트는 <code>binding</code> 플래그 사용), 눌림 상태가 남은 채 409 복원이 와도 <code>ON</code>이 전송되지 않는 회귀 테스트와 전체 검사 테스트로 막아 두었다.</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <tr><th>파일</th><th>역할</th><th>변경 및 검증 요약</th></tr>
+    <tr><td><code>view/detail/StatusCard.java</code></td><td>상세 상태·제어 카드</td><td><code>onUserToggle</code> 필드를 분리하고 <code>bind()</code>에서 <code>setChecked()</code> 앞뒤로 리스너를 떼고 다시 붙임</td></tr>
+    <tr><td><code>androidTest/.../StatusCardTest.java</code></td><td>상세 카드 UI 회귀 테스트</td><td>눌림 표시가 남은 409 복원 시 <code>[false]</code>만 전송되는지와 이후 사용자 탭 <code>[false, true]</code>를 검증</td></tr>
+    <tr><td><code>test/.../view/SwitchUpdateTest.java</code></td><td>정적 규칙 검사 테스트</td><td><code>.isPressed()</code>와 <code>.setChecked(</code>를 함께 쓰는 화면이 리스너를 떼고 갱신하는지 전체 코드 검사</td></tr>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2><span class="num">2</span>시간 순서 그림 — 고치기 전 vs 고친 후</h2>
+  <div class="svg-wrap">
+    <svg class="flow" viewBox="0 0 880 250" role="img" aria-label="스위치 OFF 거절 후 고치기 전후 시간 순서">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-line)"/>
+        </marker>
+      </defs>
+
+      <!-- 고치기 전 -->
+      <text x="12" y="24" class="row-bad">고치기 전 — 눌림 표시가 남은 채 setChecked(true) 실행</text>
+
+      <rect x="10" y="36" width="144" height="64" rx="10"/>
+      <text x="82" y="62" text-anchor="middle">누름</text>
+      <text x="82" y="82" text-anchor="middle" class="small">pressed 유지 중</text>
+
+      <rect x="176" y="36" width="144" height="64" rx="10"/>
+      <text x="248" y="62" text-anchor="middle">OFF 전송</text>
+      <text x="248" y="82" text-anchor="middle" class="small">스위치 꺼짐</text>
+
+      <rect x="342" y="36" width="144" height="64" rx="10"/>
+      <text x="414" y="62" text-anchor="middle">409 거절</text>
+      <text x="414" y="82" text-anchor="middle" class="small">bind() 복원 호출</text>
+
+      <rect x="508" y="36" width="176" height="64" rx="10" class="warnbox"/>
+      <text x="596" y="62" text-anchor="middle">setChecked(true)</text>
+      <text x="596" y="82" text-anchor="middle" class="small">isPressed() == true!</text>
+
+      <rect x="706" y="36" width="164" height="64" rx="10" class="warnbox"/>
+      <text x="788" y="62" text-anchor="middle" class="danger">전: ON 전송</text>
+      <text x="788" y="82" text-anchor="middle" class="small">22ms 뒤 자동 켜짐</text>
+
+      <line x1="154" y1="68" x2="174" y2="68" marker-end="url(#arrow)"/>
+      <line x1="320" y1="68" x2="340" y2="68" marker-end="url(#arrow)"/>
+      <line x1="486" y1="68" x2="506" y2="68" marker-end="url(#arrow)"/>
+      <line x1="684" y1="68" x2="704" y2="68" marker-end="url(#arrow)"/>
+
+      <!-- 고친 후 -->
+      <text x="12" y="140" class="row-good">고친 후 — 갱신하는 동안만 리스너를 떼고 다시 붙임</text>
+
+      <rect x="10" y="152" width="144" height="64" rx="10"/>
+      <text x="82" y="178" text-anchor="middle">누름</text>
+      <text x="82" y="198" text-anchor="middle" class="small">pressed 유지 중</text>
+
+      <rect x="176" y="152" width="144" height="64" rx="10"/>
+      <text x="248" y="178" text-anchor="middle">OFF 전송</text>
+      <text x="248" y="198" text-anchor="middle" class="small">스위치 꺼짐</text>
+
+      <rect x="342" y="152" width="144" height="64" rx="10"/>
+      <text x="414" y="178" text-anchor="middle">409 거절</text>
+      <text x="414" y="198" text-anchor="middle" class="small">bind() 복원 호출</text>
+
+      <rect x="508" y="152" width="176" height="64" rx="10" class="hl"/>
+      <text x="596" y="178" text-anchor="middle">setChecked(true)</text>
+      <text x="596" y="198" text-anchor="middle" class="small">리스너 뗀 채 갱신</text>
+
+      <rect x="706" y="152" width="164" height="64" rx="10" class="hl"/>
+      <text x="788" y="178" text-anchor="middle" class="ok">후: 전송 없음</text>
+      <text x="788" y="198" text-anchor="middle" class="small">직후 리스너 다시 붙임</text>
+
+      <line x1="154" y1="184" x2="174" y2="184" marker-end="url(#arrow)"/>
+      <line x1="320" y1="184" x2="340" y2="184" marker-end="url(#arrow)"/>
+      <line x1="486" y1="184" x2="506" y2="184" marker-end="url(#arrow)"/>
+      <line x1="684" y1="184" x2="704" y2="184" marker-end="url(#arrow)"/>
+    </svg>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="num">3</span>코드 해설</h2>
+
+  <h3>(가) 리스너를 떼고 갱신하고 다시 붙이기 (<code>StatusCard.java</code>)</h3>
+  <div class="ba">
+    <div class="before">
+      <div class="label">고치기 전</div>
+<pre><code>    public StatusCard(View root, Listener listener) {
+        chip = root.findViewById(R.id.tvDetailState);
+        toggle = root.findViewById(R.id.switchDetail);
+        refresh = root.findViewById(R.id.btnDetailRefresh);
+        hint = root.findViewById(R.id.tvDetailHint);
+        // isPressed로 사용자 조작만 받으므로 bind의 setChecked가 명령을 다시 보내지 않는다.
+        toggle.setOnCheckedChangeListener((button, isChecked) -> {
+            if (button.isPressed()) listener.onToggle(isChecked);
+        });
+        refresh.setOnClickListener(v -> listener.onRefresh());
+    }
+
+    public void bind(HomeTile tile) {
+        StateChip.apply(chip, tile.chipText, tile.tone);
+        chip.setContentDescription(tile.chipDescription);
+        toggle.setChecked(tile.switchChecked);</code></pre>
+    </div>
+    <div class="after">
+      <div class="label">고친 후</div>
+<pre><code>    private final CompoundButton.OnCheckedChangeListener onUserToggle;
+
+    public StatusCard(View root, Listener listener) {
+        chip = root.findViewById(R.id.tvDetailState);
+        toggle = root.findViewById(R.id.switchDetail);
+        refresh = root.findViewById(R.id.btnDetailRefresh);
+        hint = root.findViewById(R.id.tvDetailHint);
+        onUserToggle = (button, isChecked) -> {
+            if (button.isPressed()) listener.onToggle(isChecked);
+        };
+        toggle.setOnCheckedChangeListener(onUserToggle);
+        refresh.setOnClickListener(v -> listener.onRefresh());
+    }
+
+    public void bind(HomeTile tile) {
+        StateChip.apply(chip, tile.chipText, tile.tone);
+        chip.setContentDescription(tile.chipDescription);
+        // 손을 뗀 뒤에도 눌림 표시가 잠깐 남아 isPressed만으로는 부족하다. 갱신하는 동안 리스너를 뗀다.
+        toggle.setOnCheckedChangeListener(null);
+        toggle.setChecked(tile.switchChecked);
+        toggle.setOnCheckedChangeListener(onUserToggle);</code></pre>
+    </div>
+  </div>
+  <div class="why">
+    <div><b>무엇을 하나</b> <code>onUserToggle</code> 리스너를 클래스 필드로 보관하고, <code>bind()</code> 안에서 <code>toggle.setChecked(tile.switchChecked)</code>를 호출하기 직전에 <code>setOnCheckedChangeListener(null)</code>로 떼었다가 직후 <code>onUserToggle</code>을 다시 붙인다.</div>
+    <div><b>왜 이렇게 했나</b> 안드로이드 스위치는 짧게 눌렀다 떼도 눌림 표시(<code>pressed</code>)가 잠깐 남는다. 서버가 409 거절을 22ms 만에 돌려줘 <code>bind()</code>가 <code>setChecked(true)</code>를 호출하면, <code>isPressed()</code>가 아직 <code>true</code>라서 리스너가 사용자 조작으로 오해한다. 갱신 동안 리스너를 떼어 두면 코드에 의한 변경은 리스너로 아예 들어가지 않는다.</div>
+    <div class="drop"><b>빼면 어떻게 되나</b> <code>setOnCheckedChangeListener(null)</code>을 빼면 409 복원 순간 <code>ON</code> 명령이 다시 날아가는 버그가 되살아난다. 반대로 마지막 줄 <code>setOnCheckedChangeListener(onUserToggle)</code>을 빼면 첫 화면 표시 뒤 사용자가 스위치를 눌러도 반응하지 않는다.</div>
+  </div>
+
+  <h3>(나) 회귀 테스트 — 고치기 전 <code>[false, true]</code>로 실패, 고친 뒤 <code>[false]</code>로 통과</h3>
+<pre><code>    @Test
+    public void rejectedOff_whileStillPressed_doesNotSendOn() {
+        onMain(() -> {
+            show("ON", null);
+            tapKeepingPressed();
+            show("LOADING", "OFF");
+            assertTrue("눌림 표시가 남은 채여야 재현된다", toggle.isPressed());
+            show("ON", null);
+            assertTrue(toggle.isChecked());
+        });
+        assertEquals(Collections.singletonList(false), sent);
+    }</code></pre>
+<pre><code>    /** 짧게 누르면 눌림 표시는 클릭이 처리된 뒤에도 잠깐 남는다. */
+    private void tapKeepingPressed() {
+        toggle.setPressed(true);
+        toggle.performClick();
+    }</code></pre>
+  <div class="why">
+    <div><b>무엇을 하나</b> <code>tapKeepingPressed()</code>로 눌림 표시가 남은 상태에서 스위치를 끈 뒤, 로딩(<code>LOADING</code>/<code>OFF</code>)과 거절 복원(<code>ON</code>)으로 <code>bind()</code>를 연속 호출한다. 마지막으로 전송 목록 <code>sent</code>가 <code>[false]</code> 한 건뿐인지 검사한다. (<code>userTaps_stillSendAfterUpdates</code>는 갱신 후에도 리스너가 다시 붙어 <code>[false, true]</code>가 나가는지 확인하고, <code>SwitchUpdateTest</code>는 다른 화면도 같은 실수를 하지 않도록 소스 전체를 검사한다.)</div>
+    <div><b>왜 이렇게 했나</b> 실제 기기에서는 눌림 표시가 눈 깜짝할 새 사라지므로 테스트가 타이밍에 따라 흔들리기 쉽다. <code>setPressed(true)</code> 후 <code>performClick()</code>으로 "눌림 표시가 남은 순간"을 고정해 재현했기 때문에, 고치기 전에는 <code>sent</code>가 <code>[false, true]</code>가 되어 실패하고 고친 뒤에는 <code>[false]</code>로 통과한다.</div>
+    <div class="drop"><b>빼면 어떻게 되나</b> <code>toggle.setPressed(true)</code>나 <code>assertTrue(toggle.isPressed())</code>를 빼면 눌리지 않은 상태에서 복원이 일어나 버그가 다시 생겨도 테스트가 통과해 버린다. 또한 <code>userTaps_stillSendAfterUpdates</code>가 없으면 <code>bind()</code> 끝에 리스너를 다시 붙이는 코드를 실수로 지웠을 때 놓치기 쉽다.</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="num">4</span>용어 풀이</h2>
+  <ul>
+    <li><b><code>isPressed()</code> (눌림 상태)</b>: 뷰가 지금 눌린 상태인지 알려 주는 값이다. 손을 떼어도 눌림 시각 효과가 끝날 때까지 잠깐 <code>true</code>로 남을 수 있어, 코드 갱신과 사용자 터치를 가르는 유일한 기준으로 쓰기 어렵다.</li>
+    <li><b><code>OnCheckedChangeListener</code> (상태 변경 리스너)</b>: 스위치 값이 바뀔 때마다 불리는 콜백이다. 사용자가 직접 건드리든 코드가 <code>setChecked()</code>를 부르든 구분 없이 호출된다.</li>
+    <li><b>회귀 테스트 (Regression Test)</b>: 한 번 고친 버그가 다른 수정 때문에 다시 생기지 않도록, 문제가 났던 조건을 그대로 코드로 고정해 둔 자동 검사다.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2><span class="num">5</span>이해도 질문</h2>
+  <ol>
+    <li><code>StatusCard.bind()</code>에서 <code>toggle.setOnCheckedChangeListener(null);</code>은 넣고, 마지막 줄 <code>toggle.setOnCheckedChangeListener(onUserToggle);</code>을 실수로 빼먹으면 앱은 어떻게 동작할까? 그리고 <code>StatusCardTest</code>의 어느 테스트가 이 실수를 바로 잡아 줄까?</li>
+    <li>서버의 409 거절 응답이 스위치를 누른 지 22ms 뒤가 아니라 3초 뒤에 천천히 도착했다면 이 버그가 발생했을까? 이유와 함께 생각해 보자.</li>
+  </ol>
+  <details><summary>답 보기</summary>
+    <ol>
+      <li><code>bind()</code>가 한 번 실행된 뒤부터 리스너가 비어 있으므로, 사용자가 스위치를 눌러도 <code>listener.onToggle()</code>이 전혀 호출되지 않아 기기를 켜거나 끌 수 없게 된다. <code>StatusCardTest</code>의 <code>userTaps_stillSendAfterUpdates()</code>가 <code>[false, true]</code> 대신 <code>[]</code>가 나와 즉시 실패하며 잡아 준다.</li>
+      <li>거의 발생하지 않는다. 짧게 누른 뒤 남는 <code>pressed</code> 상태는 잠시 뒤 자동으로 풀리기 때문에, 3초 뒤 <code>bind()</code>가 <code>setChecked(true)</code>를 호출할 때는 <code>button.isPressed()</code>가 이미 <code>false</code>여서 리스너가 무시했을 것이다. 즉, 22ms처럼 응답이 아주 빠를 때만 드러나는 타이밍 버그였다.</li>
+    </ol>
+  </details>
+</section>
+
+<section class="card">
+  <h2><span class="num">6</span>응용 실습</h2>
+  <div class="notice">
+    <b>실습 전 주의</b><br>
+    • 원본 코드를 건드리지 않도록 반드시 <b>새 브랜치</b>나 <code>learning/exercise-&lt;이름&gt;/</code> 사본에서 진행하세요.<br>
+    • 동작 확인은 테스트 코드로만 진행하고, <b>실제 기기에 제어 요청을 보내지 마세요.</b>
+  </div>
+
+  <h3>실습 — 409 거절로 복원된 직후, 사용자가 다시 껐을 때도 명령이 나가는지 검증하기</h3>
+  <ul>
+    <li><b>목표</b>: <code>rejectedOff_whileStillPressed_doesNotSendOn</code>은 409 복원 시 <code>ON</code>이 안 나가는 것까지만 확인한다. 복원된 스위치를 사용자가 <b>다시 한 번 눌렀을 때</b>는 리스너가 살아 있어 <code>OFF</code> 명령이 정상 전송(<code>[false, false]</code>)되는 테스트를 추가한다.</li>
+    <li><b>고칠 파일</b>: <code>app/src/androidTest/java/com/example/homeassistantapp/view/detail/StatusCardTest.java</code> (사본 또는 새 브랜치)</li>
+    <li><b>완료 기준</b>: 새 테스트 메서드에서 <code>ON</code> → <code>tapKeepingPressed()</code> → <code>LOADING/OFF</code> → <code>ON</code> 복원 → 다시 <code>tapKeepingPressed()</code> 순으로 호출했을 때 <code>sent</code>가 <code>Arrays.asList(false, false)</code>와 일치하고 테스트가 통과한다.</li>
+  </ul>
+  <details><summary>힌트</summary>
+    <p>기존 <code>rejectedOff_whileStillPressed_doesNotSendOn()</code> 흐름 끝부분(<code>assertTrue(toggle.isChecked());</code> 다음)에 <code>tapKeepingPressed();</code>를 한 번 더 부르면, 복원 뒤 다시 붙인 <code>onUserToggle</code>이 동작하는지 확인할 수 있다. 기대값은 <code>Collections.singletonList(false)</code> 대신 <code>Arrays.asList(false, false)</code>가 된다.</p>
+  </details>
+  <details><summary>정답 예시</summary>
+<pre><code>@Test
+public void rejectedOff_thenUserTapsAgain_sendsOff() {
+    onMain(() -> {
+        show("ON", null);
+        tapKeepingPressed();
+        show("LOADING", "OFF");
+        assertTrue("눌림 표시가 남은 채여야 재현된다", toggle.isPressed());
+        show("ON", null);
+        assertTrue(toggle.isChecked());
+        // 409 복원 bind() 뒤에도 리스너가 다시 붙어 있어 다음 사용자 조작을 받아야 한다.
+        tapKeepingPressed();
+    });
+    assertEquals(Arrays.asList(false, false), sent);
+}</code></pre>
+  </details>
+</section>
+</main>
+</body>
+</html>
