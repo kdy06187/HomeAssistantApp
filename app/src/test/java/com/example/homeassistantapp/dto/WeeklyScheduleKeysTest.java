@@ -11,10 +11,14 @@ import com.google.gson.JsonObject;
 
 import org.junit.Test;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+
+import okhttp3.RequestBody;
+import okio.Buffer;
 
 // 서버 계약 키 이름과 null·false 직렬화를 고정한다.
 public class WeeklyScheduleKeysTest {
@@ -126,5 +130,19 @@ public class WeeklyScheduleKeysTest {
 
     private static Set<String> expectedRequestKeys() {
         return new HashSet<>(Arrays.asList("deviceId", "command", "time", "days", "enabled"));
+    }
+
+    @Test
+    public void singleSendBody_isOneShotAndKeepsJson() throws IOException {
+        WeeklyScheduleRequest request = new WeeklyScheduleRequest(
+                "SN12345", "OFF", "23:00", Arrays.asList("MON", "WED"), true);
+        RequestBody body = request.toSingleSendBody();
+        Buffer sent = new Buffer();
+        body.writeTo(sent);
+
+        // 연결이 끊겨도 OkHttp가 같은 추가 요청을 다시 보내지 않는 조건이다.
+        assertTrue(body.isOneShot());
+        assertEquals(sent.size(), body.contentLength());
+        assertEquals(gson.toJson(request), sent.readUtf8());
     }
 }

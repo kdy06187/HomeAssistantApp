@@ -168,7 +168,10 @@ public class WeeklyScheduleEditFragment extends Fragment {
             view.findViewById(R.id.btnWeeklyDelete).setEnabled(!sending);
             if (state != null && state.key.equals(editKey) && state.phase == EditState.Phase.DONE) close();
         });
-        viewModel.getSchedules().observe(getViewLifecycleOwner(), all -> show(R.id.cardEditDisabled, !isEnabled()));
+        viewModel.getSchedules().observe(getViewLifecycleOwner(), all -> {
+            show(R.id.cardEditDisabled, !isEnabled());
+            render();
+        });
         deviceViewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
             if (devices != null && deviceIn(devices) == null) close();
         });
@@ -257,10 +260,13 @@ public class WeeklyScheduleEditFragment extends Fragment {
 
     private void confirmDelete() {
         // 고치던 값이 아니라 서버에 있는 예약을 말해야 한다.
-        WeeklySchedule saved = new WeeklySchedule();
-        saved.command = requireArguments().getString(KEY_COMMAND);
-        saved.time = requireArguments().getString(KEY_TIME);
-        saved.days = requireArguments().getStringArrayList(KEY_DAYS);
+        WeeklySchedule saved = viewModel.find(scheduleId);
+        if (saved == null) {
+            saved = new WeeklySchedule();
+            saved.command = requireArguments().getString(KEY_COMMAND);
+            saved.time = requireArguments().getString(KEY_TIME);
+            saved.days = requireArguments().getStringArrayList(KEY_DAYS);
+        }
         List<Device> devices = deviceViewModel.getDeviceList().getValue();
         Device device = devices == null ? null : deviceIn(devices);
         AlertDialog dialog = new AlertDialog.Builder(requireContext())

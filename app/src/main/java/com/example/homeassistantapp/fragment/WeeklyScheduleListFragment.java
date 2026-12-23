@@ -128,10 +128,7 @@ public class WeeklyScheduleListFragment extends Fragment {
         viewModel.getLoadFailed().observe(getViewLifecycleOwner(), failed -> renderState());
         RetrofitClient.getConnectionState().observe(getViewLifecycleOwner(), kind -> {
             renderState();
-            // 배너의 "다시 시도"는 기기 목록만 다시 받는다. 연결이 돌아왔으면 못 받은 예약도 받는다.
-            if (kind == ConnectionState.Kind.OK && Boolean.TRUE.equals(viewModel.getLoadFailed().getValue())) {
-                viewModel.load();
-            }
+            viewModel.onConnection(kind);
         });
 
         deviceViewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {

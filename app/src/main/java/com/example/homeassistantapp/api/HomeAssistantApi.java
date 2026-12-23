@@ -21,6 +21,7 @@ import com.example.homeassistantapp.dto.WeeklyScheduleRequest;
 
 import java.util.List;
 
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
@@ -61,8 +62,9 @@ public interface HomeAssistantApi {
     /** 모든 기기의 예약. */
     @GET("/api/schedules")
     Call<WeeklyScheduleListResponse> getWeeklySchedules();
+    /** 본문은 WeeklyScheduleRequest.toSingleSendBody()로 만든다. */
     @POST("/api/schedules")
-    Call<WeeklySchedule> addWeeklySchedule(@Body WeeklyScheduleRequest request);
+    Call<WeeklySchedule> addWeeklySchedule(@Body RequestBody request);
     /** 전체 교체. 켜고 끄기도 이 요청으로 한다. */
     @PUT("/api/schedules/{scheduleId}")
     Call<WeeklySchedule> updateWeeklySchedule(@Path("scheduleId") long scheduleId, @Body WeeklyScheduleRequest request);

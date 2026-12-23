@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.homeassistantapp.R;
 import com.example.homeassistantapp.dto.Device;
+import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.HomeTile;
 import com.example.homeassistantapp.view.ScheduleTicker;
 import com.example.homeassistantapp.view.WeeklyScheduleLabel;
@@ -135,6 +136,7 @@ public class DeviceDetailFragment extends Fragment {
                 () -> WeeklyScheduleListFragment.open(requireActivity(), deviceId), () -> weeklyViewModel.load());
         weeklyViewModel.getSchedules().observe(getViewLifecycleOwner(), all -> bindWeekly());
         weeklyViewModel.getLoadFailed().observe(getViewLifecycleOwner(), failed -> bindWeekly());
+        RetrofitClient.getConnectionState().observe(getViewLifecycleOwner(), weeklyViewModel::onConnection);
 
         viewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
             if (devices == null) return;

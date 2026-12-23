@@ -15,6 +15,7 @@ import com.example.homeassistantapp.dto.WeeklySchedule;
 import com.example.homeassistantapp.dto.WeeklyScheduleListResponse;
 import com.example.homeassistantapp.dto.WeeklyScheduleRequest;
 import com.example.homeassistantapp.network.ApiError;
+import com.example.homeassistantapp.network.ConnectionState;
 import com.example.homeassistantapp.network.ErrorMessages;
 import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.WeeklyScheduleLabel;
@@ -78,6 +79,9 @@ public class WeeklyScheduleViewModel extends ViewModel {
     private final MutableLiveData<Map<Long, Boolean>> pending = new MutableLiveData<>(new HashMap<>());
     private final MutableLiveData<EditState> editState = new MutableLiveData<>();
     private UnconfirmedAdd unconfirmed;
+    // 응답을 못 받았지만 만들어진 것을 확인한 예약. 그 편집 화면의 다음 저장은 추가가 아니라 이 예약의 수정이다.
+    private String addedKey;
+    private long addedId;
 
     public LiveData<Map<Long, Boolean>> getPending() { return pending; }
     public LiveData<EditState> getEditState() { return editState; }
@@ -94,7 +98,12 @@ public class WeeklyScheduleViewModel extends ViewModel {
     }
 
     public void load() {
-        load(ok -> { });
+        load(null);
+    }
+
+    /** 배너의 "다시 시도"는 기기 목록만 다시 받는다. 연결이 돌아왔으면 못 받은 예약도 받는다. */
+    public void onConnection(ConnectionState.Kind kind) {
+        if (kind == ConnectionState.Kind.OK && Boolean.TRUE.equals(loadFailed.getValue())) load();
     }
 
     /** after에는 목록을 받았는지가 온다. 받았으면 schedules가 이미 새 값이다. */
@@ -109,6 +118,11 @@ public class WeeklyScheduleViewModel extends ViewModel {
                 WeeklyScheduleListResponse body = response.body();
                 boolean ok = response.isSuccessful() && body != null && body.schedules != null;
                 if (ok) {
+                    if (request <= lastApplied && after != null) {
+                        // 그사이 다른 예약이 바뀌어 이 목록은 못 쓴다. 옛 값으로 판단하지 않게 다시 받는다.
+                        load(after);
+                        return;
+                    }
                     if (request > lastApplied) {
                         lastApplied = request;
                         schedules.setValue(new ArrayList<>(body.schedules));
@@ -118,21 +132,22 @@ public class WeeklyScheduleViewModel extends ViewModel {
                     devices.post(Notice.brief("예약을 불러오지 못했어요. "
                             + ErrorMessages.describe(ApiError.from(response))));
                 }
-                finishLoad(ok, after);
+                finishLoad(request, ok, after);
             }
 
             @Override
             public void onFailure(@NonNull Call<WeeklyScheduleListResponse> call, @NonNull Throwable t) {
                 // 안내는 화면 위 연결 배너가 한다.
-                finishLoad(false, after);
+                finishLoad(request, false, after);
             }
         });
     }
 
-    private void finishLoad(boolean ok, Consumer<Boolean> after) {
-        loadFailed.setValue(!ok);
+    private void finishLoad(int request, boolean ok, Consumer<Boolean> after) {
+        // 늦게 도착한 옛 실패가 이미 받은 새 목록을 실패로 바꾸지 않게 한다.
+        if (ok || request > lastApplied) loadFailed.setValue(!ok);
         loadFinished.setValue(SystemClock.elapsedRealtime());
-        after.accept(ok);
+        if (after != null) after.accept(ok);
     }
 
     public WeeklySchedule find(long scheduleId) {
@@ -160,7 +175,9 @@ public class WeeklyScheduleViewModel extends ViewModel {
     public void save(String key, long scheduleId, WeeklyScheduleRequest request) {
         if (isSending()) return;
         editState.setValue(new EditState(key, EditState.Phase.SENDING));
-        if (scheduleId == NEW) {
+        if (scheduleId == NEW && key.equals(addedKey)) {
+            updateFromEdit(key, addedId, request);
+        } else if (scheduleId == NEW) {
             startAdd(key, request);
         } else {
             updateFromEdit(key, scheduleId, request);
@@ -170,7 +187,7 @@ public class WeeklyScheduleViewModel extends ViewModel {
     public void delete(String key, long scheduleId) {
         if (isSending()) return;
         editState.setValue(new EditState(key, EditState.Phase.SENDING));
-        lockRow(scheduleId);
+        lockRow(scheduleId, true);
         RetrofitClient.getApi().deleteWeeklySchedule(scheduleId).enqueue(new Callback<DeleteWeeklyScheduleResponse>() {
             @Override
             public void onResponse(@NonNull Call<DeleteWeeklyScheduleResponse> call,
@@ -195,10 +212,13 @@ public class WeeklyScheduleViewModel extends ViewModel {
             }
 
             private void onDeleted() {
-                List<WeeklySchedule> left = new ArrayList<>();
-                if (schedules.getValue() != null) left.addAll(schedules.getValue());
-                left.removeIf(schedule -> schedule.scheduleId == scheduleId);
-                applyLocal(left);
+                if (schedules.getValue() == null) {
+                    load();
+                } else {
+                    List<WeeklySchedule> left = new ArrayList<>(schedules.getValue());
+                    left.removeIf(schedule -> schedule.scheduleId == scheduleId);
+                    applyLocal(left);
+                }
                 devices.post(Notice.brief("예약을 삭제했어요."));
                 finish(true);
             }
@@ -232,6 +252,8 @@ public class WeeklyScheduleViewModel extends ViewModel {
                 finishSave(key, request);
             } else {
                 // 만들어진 뒤 사용자가 값을 바꿨다. 새로 만들지 않고 그 예약을 고친다.
+                addedKey = key;
+                addedId = added.scheduleId;
                 updateFromEdit(key, added.scheduleId, request);
             }
         });
@@ -239,7 +261,7 @@ public class WeeklyScheduleViewModel extends ViewModel {
 
     private void sendAdd(String key, WeeklyScheduleRequest request) {
         Set<Long> idsBefore = WeeklyScheduleSave.ids(schedules.getValue());
-        RetrofitClient.getApi().addWeeklySchedule(request).enqueue(new Callback<WeeklySchedule>() {
+        RetrofitClient.getApi().addWeeklySchedule(request.toSingleSendBody()).enqueue(new Callback<WeeklySchedule>() {
             @Override
             public void onResponse(@NonNull Call<WeeklySchedule> call, @NonNull Response<WeeklySchedule> response) {
                 if (response.isSuccessful()) {
@@ -270,7 +292,7 @@ public class WeeklyScheduleViewModel extends ViewModel {
     }
 
     private void updateFromEdit(String key, long scheduleId, WeeklyScheduleRequest request) {
-        lockRow(scheduleId);
+        lockRow(scheduleId, request.enabled);
         sendUpdate(scheduleId, request, result -> {
             setPending(scheduleId, null);
             if (result == UpdateResult.DONE) {
@@ -355,10 +377,10 @@ public class WeeklyScheduleViewModel extends ViewModel {
         editState.setValue(new EditState(key, close ? EditState.Phase.DONE : EditState.Phase.FAILED));
     }
 
-    /** 편집 화면을 나가 목록에서 같은 예약을 또 바꾸지 못하게 한다. */
-    private void lockRow(long scheduleId) {
+    /** 편집 화면을 나가 목록에서 같은 예약을 또 바꾸지 못하게 한다. fallback은 목록을 아직 못 받았을 때의 스위치 위치. */
+    private void lockRow(long scheduleId, boolean fallback) {
         WeeklySchedule current = find(scheduleId);
-        if (current != null) setPending(scheduleId, current.enabled);
+        setPending(scheduleId, current != null ? current.enabled : fallback);
     }
 
     /** enabled가 null이면 기다림을 끝낸다. */
