@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REQ-27 예약 화면 목업</title>
+<style>
+  /* 색은 앱 values/colors.xml, values-night/colors.xml의 값 */
+  :root {
+    --surface:#FEF7FF; --container:#F3EDF7; --high:#ECE6F0; --on:#1D1B20; --onv:#49454F; --outline:#79747E; --divider:#CAC4D0;
+    --primary:#0B57D0; --onprimary:#FFFFFF; --pc:#D3E3FD; --onpc:#041E49;
+    --error:#B3261C; --ec:#F9DEDC; --onec:#8C1D18; --wc:#FFDF9E; --onwc:#5C4300;
+    --inv:#322F35; --oninv:#F5EFF7; --invp:#A8C7FA;
+    --onbg:#C4EED0; --onfg:#0D652D; --offbg:#F9DEDC; --offfg:#8C1D18;
+  }
+  body.dark {
+    --surface:#141218; --container:#211F26; --high:#2B2930; --on:#E6E0E9; --onv:#CAC4D0; --outline:#938F99; --divider:#49454F;
+    --primary:#A8C7FA; --onprimary:#062E6F; --pc:#0842A0; --onpc:#D3E3FD;
+    --error:#F2B8B5; --ec:#8C1D18; --onec:#F9DEDC; --wc:#4A3A00; --onwc:#FFDF9E;
+    --inv:#E6E0E9; --oninv:#322F35; --invp:#0B57D0;
+    --onbg:#0F3D1E; --onfg:#A8DAB5; --offbg:#601410; --offfg:#F9DEDC;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px 16px 48px; background:#DDDDE3; color:#1D1B20; font:16px/1.45 Roboto,"Noto Sans KR","Malgun Gothic",sans-serif; }
+  body.dark { background:#2F2F35; color:#E6E0E9; }
+  header { max-width:1200px; margin:0 auto 24px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:0 0 12px; }
+  header button { min-height:44px; padding:0 16px; border:1px solid currentColor; border-radius:22px; background:none; color:inherit; font:inherit; cursor:pointer; }
+  main { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr)); gap:32px 24px; }
+  figure { margin:0; width:100%; max-width:360px; justify-self:center; }
+  figcaption { margin-bottom:8px; font-weight:700; }
+  figcaption span { display:block; font-weight:400; font-size:14px; }
+  .phone { position:relative; height:700px; overflow:hidden; display:flex; flex-direction:column; border-radius:24px; background:var(--surface); color:var(--on); }
+  .bar { flex:none; height:64px; display:flex; align-items:center; gap:16px; padding:0 16px; font-size:22px; }
+  .bar svg { flex:none; }
+  .body { flex:1; padding:8px 16px 16px; overflow:hidden; }
+  .banner { flex:none; min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 16px; background:var(--ec); color:var(--onec); font-size:14px; }
+  .card { background:var(--container); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .row { display:flex; align-items:center; gap:12px; }
+  .grow { flex:1; min-width:0; }
+  .t16 { font-size:16px; font-weight:700; }
+  .t14 { font-size:14px; }
+  .muted { color:var(--onv); }
+  .err { color:var(--error); }
+  .time { font-size:24px; font-weight:500; line-height:1.2; }
+  .off .time, .off .cmd { color:var(--onv); }
+  .cmd { font-size:16px; font-weight:700; margin-left:8px; }
+  .chip { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:8px; font-size:14px; font-weight:700; background:var(--onbg); color:var(--onfg); }
+  .chip.offline { background:var(--offbg); color:var(--offfg); }
+  .sw { flex:none; position:relative; width:52px; height:32px; border-radius:16px; background:var(--primary); }
+  .sw::after { content:""; position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:50%; background:var(--onprimary); }
+  .sw.no { background:var(--high); border:2px solid var(--outline); }
+  .sw.no::after { top:6px; left:6px; right:auto; width:16px; height:16px; background:var(--outline); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 24px; border-radius:24px; background:var(--primary); color:var(--onprimary); font-size:14px; font-weight:500; }
+  .btn.wide { width:100%; }
+  .link { color:var(--primary); font-size:14px; font-weight:500; }
+  .fab { position:absolute; right:16px; bottom:16px; min-height:56px; padding:0 20px 0 16px; border-radius:16px; background:var(--pc); color:var(--onpc); display:flex; align-items:center; gap:12px; font-size:14px; font-weight:500; }
+  .note { border-radius:12px; padding:12px 16px; margin-bottom:12px; font-size:14px; background:var(--high); color:var(--on); }
+  .note.warn { background:var(--wc); color:var(--onwc); }
+  .label { margin:16px 0 4px; font-size:14px; color:var(--onv); }
+  .label:first-child { margin-top:0; }
+  .seg { display:flex; border:1px solid var(--outline); border-radius:24px; overflow:hidden; }
+  .seg div { flex:1; min-height:48px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:500; }
+  .seg div + div { border-left:1px solid var(--outline); }
+  .sel { background:var(--pc); color:var(--onpc); }
+  .timebox { display:flex; align-items:center; justify-content:space-between; min-height:72px; padding:0 16px; border-radius:16px; background:var(--container); font-size:36px; }
+  .days { display:flex; gap:4px; }
+  .days div { flex:1; height:48px; display:flex; align-items:center; justify-content:center; border:1px solid var(--outline); border-radius:12px; font-size:14px; font-weight:500; }
+  .days .sel { border-color:var(--pc); }
+  .quick { display:flex; gap:24px; min-height:48px; align-items:center; }
+  .center { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 16px 64px; }
+  .center .big { margin:16px 0 8px; font-size:18px; font-weight:700; }
+  .center .btn { margin-top:20px; }
+  .danger { min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; color:var(--error); font-size:14px; font-weight:500; }
+  .snack { position:absolute; left:8px; right:8px; bottom:8px; min-height:48px; display:flex; align-items:center; padding:12px 16px; border-radius:4px; background:var(--inv); color:var(--oninv); font-size:14px; }
+  .scrim { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.45); }
+  .dialog { width:100%; padding:24px; border-radius:28px; background:var(--high); color:var(--on); }
+  .dialog h2 { margin:0 0 16px; font-size:22px; font-weight:400; }
+  .dialog p { margin:0 0 24px; font-size:14px; color:var(--onv); }
+  .actions { display:flex; justify-content:flex-end; gap:24px; font-size:14px; font-weight:500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="back" viewBox="0 0 24 24"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></symbol>
+  <symbol id="add" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.1.8-1.2-4.5-2.7z"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path fill="currentColor" d="M9 6 7.6 7.4 12.2 12l-4.6 4.6L9 18l6-6z"/></symbol>
+  <symbol id="del" viewBox="0 0 24 24"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.500l-1-1h-5l-1 1H5v2h14z"/></symbol>
+  <symbol id="retry" viewBox="0 0 24 24"><path fill="currentColor" d="M17.600 6.400A8 8 0 1 0 19.700 14h-2.100A6 6 0 1 1 12 6c1.700 0 3.100.7 4.200 1.800L13 11h7V4z"/></symbol>
+</svg>
+
+<header>
+  <h1>예약 화면 목업</h1>
+  <p>기준 시각은 12월 23일(수) 21:00입니다. 기기 이름과 예약은 예시입니다. 결정 D1~D4는 추천안으로 그렸습니다.</p>
+  <button type="button" id="theme">다크 모드로 보기</button>
+</header>
+
+<main>
+  <figure>
+    <figcaption>1. 기기 상세<span>상태 카드 아래에 예약 카드가 생깁니다</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>거실 전등</div>
+      <div class="body">
+        <div class="card row">
+          <div class="grow"><div class="t14 muted">상태</div><span class="chip">켜짐</span></div>
+          <div class="sw"></div>
+        </div>
+        <div class="card row">
+          <svg width="24" height="24" class="muted"><use href="#clock"/></svg>
+          <div class="grow">
+            <div class="t16">예약</div>
+            <div class="t14">예약 3개 · 켜짐 2개</div>
+            <div class="t14 muted">다음 실행: 오늘 23:00 끄기</div>
+          </div>
+          <svg width="24" height="24" class="muted"><use href="#next"/></svg>
+        </div>
+        <div class="card">
+          <div class="t16" style="margin-bottom:8px">기기 정보</div>
+          <div class="t14" style="padding:4px 0">종류&nbsp; 직접 연결 기기 (TCP_DIY)</div>
+          <div class="t14" style="padding:4px 0">기기 ID&nbsp; TCP_A1B2C3D4E5F6</div>
+          <div class="t14" style="padding:4px 0">IP 주소&nbsp; 192.168.0.50</div>
+        </div>
+        <div class="danger" style="margin-top:24px"><svg width="20" height="20"><use href="#del"/></svg>기기 삭제</div>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>2. 예약 목록<span>줄을 누르면 수정, 스위치로 바로 켜고 끕니다</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>거실 전등 예약</div>
+      <div class="body">
+        <div class="card row">
+          <div class="grow">
+            <div><span class="time">07:30</span><span class="cmd">켜기</span></div>
+            <div class="t14">평일</div>
+            <div class="t14 muted">12월 23일 · 실행했어요</div>
+          </div>
+          <div class="sw"></div>
+        </div>
+        <div class="card row off">
+          <div class="grow">
+            <div><span class="time">09:00</span><span class="cmd">켜기</span></div>
+            <div class="t14 muted">주말</div>
+            <div class="t14 muted">아직 실행한 적 없어요</div>
+          </div>
+          <div class="sw no"></div>
+        </div>
+        <div class="card row">
+          <div class="grow">
+            <div><span class="time">23:00</span><span class="cmd">끄기</span></div>
+            <div class="t14">월·수·금</div>
+            <div class="t14 err">12월 21일 · 기기가 응답하지 않아 실행하지 못했어요</div>
+          </div>
+          <div class="sw"></div>
+        </div>
+      </div>
+      <div class="fab"><svg width="24" height="24"><use href="#add"/></svg>예약 추가</div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>3. 예약 추가<span>요일을 고르면 다음 실행이 바로 보입니다</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>예약 추가</div>
+      <div class="body">
+        <div class="label">할 일</div>
+        <div class="seg"><div class="sel">켜기</div><div>끄기</div></div>
+        <div class="label">시각</div>
+        <div class="timebox">07:30<span class="link">바꾸기</span></div>
+        <div class="label">요일</div>
+        <div class="days"><div class="sel">월</div><div class="sel">화</div><div class="sel">수</div><div class="sel">목</div><div class="sel">금</div><div>토</div><div>일</div></div>
+        <div class="quick link"><span>매일</span><span>평일</span><span>주말</span></div>
+        <div class="note">다음 실행: 내일 07:30 켜기</div>
+        <div class="btn wide">저장</div>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>4. 수정과 끄기 경고 (D1)<span>끄기를 고르면 모든 기기에서 노란 안내가 보입니다</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>예약 수정</div>
+      <div class="body">
+        <div class="label">할 일</div>
+        <div class="seg"><div>켜기</div><div class="sel">끄기</div></div>
+        <div class="note warn" style="margin-top:12px">PC가 연결된 기기라면 예약 시각에 PC가 종료돼요. 열려 있는 프로그램이 강제로 닫히고, 저장하지 않은 작업은 잃을 수 있어요.</div>
+        <div class="label">시각</div>
+        <div class="timebox">23:00<span class="link">바꾸기</span></div>
+        <div class="label">요일</div>
+        <div class="days"><div class="sel">월</div><div>화</div><div class="sel">수</div><div>목</div><div class="sel">금</div><div>토</div><div>일</div></div>
+        <div class="quick link"><span>매일</span><span>평일</span><span>주말</span></div>
+        <div class="note">다음 실행: 오늘 23:00 끄기</div>
+        <div class="btn wide">저장</div>
+        <div class="danger"><svg width="20" height="20"><use href="#del"/></svg>예약 삭제</div>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>5. 삭제 확인<span>수정 화면의 "예약 삭제"를 누른 뒤</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>예약 수정</div>
+      <div class="body"></div>
+      <div class="scrim"><div class="dialog">
+        <h2>예약 삭제</h2>
+        <p>‘거실 전등’의 월·수·금 23:00 끄기 예약을 삭제할까요? 되돌릴 수 없어요.</p>
+        <div class="actions"><span class="link">취소</span><span class="err">삭제</span></div>
+      </div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>6. 빈 목록<span>서버가 예약이 없다고 답했을 때</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>거실 전등 예약</div>
+      <div class="body"><div class="center">
+        <svg width="56" height="56" class="muted"><use href="#clock"/></svg>
+        <div class="big">아직 예약이 없어요</div>
+        <div class="t14 muted">요일과 시각을 정해 두면 앱을 열지 않아도 켜고 끌 수 있어요.</div>
+        <div class="btn"><svg width="18" height="18"><use href="#add"/></svg>예약 추가</div>
+      </div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>7. 불러오기 실패<span>한 번도 받지 못했을 때. 받은 뒤라면 목록을 그대로 둡니다</span></figcaption>
+    <div class="phone">
+      <div class="banner"><span>서버에 연결할 수 없어요 · Wi-Fi와 서버 주소를 확인해 주세요</span><b style="flex:none">다시 시도</b></div>
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>거실 전등 예약</div>
+      <div class="body"><div class="center">
+        <svg width="56" height="56" class="muted"><use href="#retry"/></svg>
+        <div class="big">예약을 불러오지 못했어요</div>
+        <div class="t14 muted">서버가 켜져 있는지, 같은 Wi-Fi인지 확인한 뒤 다시 시도해 주세요.</div>
+        <div class="btn"><svg width="18" height="18"><use href="#retry"/></svg>다시 시도</div>
+      </div></div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>8. 저장 오류<span>요일을 고르지 않았거나 저장에 실패하면 입력을 유지합니다</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>예약 추가</div>
+      <div class="body">
+        <div class="label">할 일</div>
+        <div class="seg"><div class="sel">켜기</div><div>끄기</div></div>
+        <div class="label">시각</div>
+        <div class="timebox">07:00<span class="link">바꾸기</span></div>
+        <div class="label">요일</div>
+        <div class="days"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div></div>
+        <div class="t14 err" style="margin-top:4px">요일을 하나 이상 골라 주세요</div>
+        <div class="quick link"><span>매일</span><span>평일</span><span>주말</span></div>
+        <div class="btn wide">저장</div>
+      </div>
+      <div class="snack">저장하지 못했어요. 다시 시도해 주세요.</div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>9. 안내가 필요한 목록 (D2, D4)<span>오프라인, 휴대폰 시간대가 다름, 전체 40개 이상을 한 화면에 모았습니다</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>PC 예약</div>
+      <div class="body">
+        <div class="note"><span class="chip offline" style="margin:0 0 4px">오프라인</span><br>지금 오프라인이에요. 예약 시각에도 응답이 없으면 실행되지 않고, 다시 시도하지 않아요.</div>
+        <div class="note warn">예약 시각은 한국 시간(+09:00) 기준이에요. 휴대폰 시간과 달라요.</div>
+        <div class="card row">
+          <div class="grow">
+            <div><span class="time">00:30</span><span class="cmd">끄기</span></div>
+            <div class="t14">매일</div>
+            <div class="t14 err">12월 23일 · PC가 종료 신호를 받지 못해 끄지 않았어요</div>
+          </div>
+          <div class="sw"></div>
+        </div>
+        <div class="card row">
+          <div class="grow">
+            <div><span class="time">23:50</span><span class="cmd">끄기</span></div>
+            <div class="t14">토</div>
+            <div class="t14 muted">12월 19일 · 명령을 보냈어요. 결과는 기기 상태에서 확인해 주세요</div>
+          </div>
+          <div class="sw"></div>
+        </div>
+        <div class="t14 muted">전체 예약 42/50개</div>
+      </div>
+      <div class="fab"><svg width="24" height="24"><use href="#add"/></svg>예약 추가</div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>10. 50개가 다 찼을 때 (D4)<span>"예약 추가"를 누르면 보입니다</span></figcaption>
+    <div class="phone">
+      <div class="bar"><svg width="24" height="24"><use href="#back"/></svg>거실 전등 예약</div>
+      <div class="body"></div>
+      <div class="scrim"><div class="dialog">
+        <h2>예약이 가득 찼어요</h2>
+        <p>예약은 모든 기기를 합해 50개까지 만들 수 있어요. 거실 전등 20개, PC 30개가 있어요. 안 쓰는 예약을 지운 뒤 다시 추가해 주세요.</p>
+        <div class="actions"><span class="link">확인</span></div>
+      </div></div>
+    </div>
+  </figure>
+</main>
+
+<script>
+  const button = document.getElementById('theme');
+  button.addEventListener('click', () => {
+    const dark = document.body.classList.toggle('dark');
+    button.textContent = dark ? '라이트 모드로 보기' : '다크 모드로 보기';
+  });
+</script>
+</body>
+</html>
