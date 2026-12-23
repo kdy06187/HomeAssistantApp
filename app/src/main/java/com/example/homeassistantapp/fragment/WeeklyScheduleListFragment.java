@@ -8,6 +8,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -79,8 +80,21 @@ public class WeeklyScheduleListFragment extends Fragment {
 
         RecyclerView list = view.findViewById(R.id.recyclerWeekly);
         list.setLayoutManager(new LinearLayoutManager(getContext()));
-        WeeklyScheduleAdapter adapter = new WeeklyScheduleAdapter();
+        WeeklyScheduleAdapter adapter = new WeeklyScheduleAdapter(new WeeklyScheduleAdapter.Listener() {
+            @Override
+            public void onEdit(WeeklySchedule schedule) {
+                WeeklyScheduleEditFragment.openEdit(requireActivity(), schedule);
+            }
+
+            @Override
+            public void onToggle(WeeklySchedule schedule, boolean enabled) {
+                viewModel.toggle(schedule, enabled);
+            }
+        });
         list.setAdapter(adapter);
+        viewModel.getPending().observe(getViewLifecycleOwner(), adapter::setPending);
+        view.findViewById(R.id.fabWeeklyAdd).setOnClickListener(v -> add());
+        view.findViewById(R.id.btnWeeklyEmptyAdd).setOnClickListener(v -> add());
 
         SwipeRefreshLayout swipe = view.findViewById(R.id.swipeWeekly);
         swipe.setOnRefreshListener(() -> {
@@ -141,6 +155,18 @@ public class WeeklyScheduleListFragment extends Fragment {
         viewModel.load();
     }
 
+    private void add() {
+        if (WeeklyScheduleLabel.isFull(viewModel.getSchedules().getValue())) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("예약이 가득 찼어요")
+                    .setMessage(viewModel.limitMessage())
+                    .setPositiveButton("확인", null)
+                    .show();
+            return;
+        }
+        WeeklyScheduleEditFragment.openNew(requireActivity(), deviceId);
+    }
+
     private void renderState() {
         View view = getView();
         if (view == null) return;
@@ -151,6 +177,8 @@ public class WeeklyScheduleListFragment extends Fragment {
         show(view, R.id.weeklyEmpty, state == ListScreenState.EMPTY);
         show(view, R.id.weeklyLoadFailed, state == ListScreenState.LOAD_FAILED);
         show(view, R.id.recyclerWeekly, state == ListScreenState.CONTENT);
+        // 빈 목록에는 자기 추가 버튼이 있다.
+        show(view, R.id.fabWeeklyAdd, state == ListScreenState.CONTENT);
         failure = ListFailureText.of(RetrofitClient.getConnectionState().getValue());
         ((TextView) view.findViewById(R.id.tvWeeklyFailedBody)).setText(failure.body);
         MaterialButton retry = view.findViewById(R.id.btnWeeklyLoadRetry);

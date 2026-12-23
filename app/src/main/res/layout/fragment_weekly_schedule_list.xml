@@ -138,6 +138,15 @@
                         android:text="요일과 시각을 정해 두면 앱을 열지 않아도 켜고 끌 수 있어요."
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnWeeklyEmptyAdd"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:minHeight="48dp"
+                        android:text="예약 추가"
+                        app:icon="@drawable/ic_add" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -203,5 +212,15 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabWeeklyAdd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:text="예약 추가"
+        android:visibility="gone"
+        app:icon="@drawable/ic_add" />
     </FrameLayout>
 </LinearLayout>
