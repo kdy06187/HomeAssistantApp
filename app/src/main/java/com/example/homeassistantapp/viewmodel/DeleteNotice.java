@@ -12,7 +12,8 @@ public final class DeleteNotice {
     public static String confirmMessage(String deviceName) {
         boolean hasName = deviceName != null && !deviceName.isEmpty();
         return (hasName ? "‘" + deviceName + "’ 기기를" : "이 기기를") + " 삭제할까요?\n"
-                + "기기와의 연결도 끊겨서, 다시 쓰려면 처음부터 다시 추가해야 해요. 사용 기록은 90일 동안 보관돼요.";
+                + "기기와의 연결도 끊겨서, 다시 쓰려면 처음부터 다시 추가해야 해요. 사용 기록은 90일 동안 보관돼요.\n"
+                + "이 기기의 예약도 멈춰요. 다시 추가해 기록을 이어받으면 예약도 다시 실행돼요.";
     }
 
     /** restorableUntil(UTC ISO 8601)을 폰 시간대의 날짜로 보인다. 없거나 읽을 수 없으면 "90일 안에". */

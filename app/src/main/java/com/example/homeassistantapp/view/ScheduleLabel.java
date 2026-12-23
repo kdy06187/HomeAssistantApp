@@ -28,7 +28,7 @@ public final class ScheduleLabel {
         long left = secondsLeft(dueAtMs, nowMs);
         if (left == 0) return off ? "꺼지는 중" : "켜지는 중";
         long rounded = (left + 9) / 10 * 10;
-        return (off ? "꺼짐" : "켜짐") + " 예약, 약 " + rounded + "초 남음";
+        return "약 " + rounded + "초 뒤 " + (off ? "꺼짐" : "켜짐");
     }
 
     /** 목록에 예약된 기기가 하나라도 있으면 true(1초 갱신을 켤지 정할 때). */

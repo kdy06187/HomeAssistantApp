@@ -172,7 +172,7 @@ public class HomeTileTest {
         d.setScheduled("OFF", 45_000L);
         HomeTile tile = HomeTile.of(d, null, 7_000L);
         assertEquals("약 38초 뒤 꺼짐", tile.chipText);
-        assertEquals("꺼짐 예약, 약 40초 남음", tile.chipDescription);
+        assertEquals("약 40초 뒤 꺼짐", tile.chipDescription);
         assertEquals(DeviceStateLabel.Tone.WARNING, tile.tone);
         assertFalse(tile.switchChecked);
         // 반대로 누르면 ON을 보내 예약을 취소한다.

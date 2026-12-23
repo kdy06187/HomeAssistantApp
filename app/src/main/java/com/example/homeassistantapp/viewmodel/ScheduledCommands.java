@@ -70,15 +70,16 @@ final class ScheduledCommands {
         return false;
     }
 
-    /** 예: "‘PC’가 아직 켜져 있어요. 예약이 취소됐을 수 있어요." */
+    /** 예: "‘PC’가 아직 켜져 있어요. 끄기가 취소됐을 수 있어요." */
     static String missedMessage(String deviceName, String command) {
         boolean hasName = deviceName != null && !deviceName.isEmpty();
         String who = hasName ? "‘" + deviceName + "’" + ControlFailure.subjectParticle(deviceName) : "기기가";
-        return who + " 아직 " + ("OFF".equals(command) ? "켜져" : "꺼져") + " 있어요. 예약이 취소됐을 수 있어요.";
+        return who + " 아직 " + ("OFF".equals(command) ? "켜져" : "꺼져") + " 있어요. "
+                + ("OFF".equals(command) ? "끄기" : "켜기") + "가 취소됐을 수 있어요.";
     }
 
     /** 예약 중 반대 명령이 바로 성공했을 때. */
     static String cancelledMessage(String command) {
-        return ("OFF".equals(command) ? "꺼짐" : "켜짐") + " 예약을 취소했어요.";
+        return ("OFF".equals(command) ? "끄기" : "켜기") + "를 취소했어요.";
     }
 }

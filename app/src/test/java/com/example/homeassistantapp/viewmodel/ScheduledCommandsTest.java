@@ -86,15 +86,15 @@ public class ScheduledCommandsTest {
 
     @Test
     public void missedMessage() {
-        assertEquals("‘PC’이(가) 아직 켜져 있어요. 예약이 취소됐을 수 있어요.", ScheduledCommands.missedMessage("PC", "OFF"));
-        assertEquals("‘작업 컴퓨터’가 아직 켜져 있어요. 예약이 취소됐을 수 있어요.", ScheduledCommands.missedMessage("작업 컴퓨터", "OFF"));
-        assertEquals("‘거실 전등’이 아직 꺼져 있어요. 예약이 취소됐을 수 있어요.", ScheduledCommands.missedMessage("거실 전등", "ON"));
-        assertEquals("기기가 아직 켜져 있어요. 예약이 취소됐을 수 있어요.", ScheduledCommands.missedMessage(null, "OFF"));
+        assertEquals("‘PC’이(가) 아직 켜져 있어요. 끄기가 취소됐을 수 있어요.", ScheduledCommands.missedMessage("PC", "OFF"));
+        assertEquals("‘작업 컴퓨터’가 아직 켜져 있어요. 끄기가 취소됐을 수 있어요.", ScheduledCommands.missedMessage("작업 컴퓨터", "OFF"));
+        assertEquals("‘거실 전등’이 아직 꺼져 있어요. 켜기가 취소됐을 수 있어요.", ScheduledCommands.missedMessage("거실 전등", "ON"));
+        assertEquals("기기가 아직 켜져 있어요. 끄기가 취소됐을 수 있어요.", ScheduledCommands.missedMessage(null, "OFF"));
     }
 
     @Test
     public void cancelledMessage() {
-        assertEquals("꺼짐 예약을 취소했어요.", ScheduledCommands.cancelledMessage("OFF"));
-        assertEquals("켜짐 예약을 취소했어요.", ScheduledCommands.cancelledMessage("ON"));
+        assertEquals("끄기를 취소했어요.", ScheduledCommands.cancelledMessage("OFF"));
+        assertEquals("켜기를 취소했어요.", ScheduledCommands.cancelledMessage("ON"));
     }
 }

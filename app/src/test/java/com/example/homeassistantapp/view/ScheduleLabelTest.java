@@ -22,9 +22,9 @@ public class ScheduleLabelTest {
 
     @Test
     public void descriptionChangesOnlyEveryTenSeconds() {
-        assertEquals("꺼짐 예약, 약 40초 남음", ScheduleLabel.description("OFF", 38_000L, 0L));
-        assertEquals("꺼짐 예약, 약 40초 남음", ScheduleLabel.description("OFF", 31_000L, 0L));
-        assertEquals("꺼짐 예약, 약 30초 남음", ScheduleLabel.description("OFF", 30_000L, 0L));
+        assertEquals("약 40초 뒤 꺼짐", ScheduleLabel.description("OFF", 38_000L, 0L));
+        assertEquals("약 40초 뒤 꺼짐", ScheduleLabel.description("OFF", 31_000L, 0L));
+        assertEquals("약 30초 뒤 꺼짐", ScheduleLabel.description("OFF", 30_000L, 0L));
         assertEquals("켜지는 중", ScheduleLabel.description("ON", 0L, 1L));
     }
 
