@@ -31,6 +31,8 @@ public final class ErrorMessages {
             case "NOT_FOUND": return "서버에서 찾을 수 없어요. 앱과 서버 버전을 확인해 주세요.";
             case "COMMAND_BLOCKED": return "기기 설정 때문에 지금은 할 수 없어요. 잠시 뒤 다시 시도해 주세요.";
             case "PC_AGENT_UNAVAILABLE": return "PC가 종료 신호를 받지 못해 끄지 않았어요. PC 상태를 확인하고 다시 시도해 주세요.";
+            case "SCHEDULE_NOT_FOUND": return "이미 삭제된 예약이에요. 예약 목록을 새로 고쳐 주세요.";
+            case "SCHEDULE_LIMIT": return "예약은 모든 기기를 합해 50개까지 만들 수 있어요. 안 쓰는 예약을 지운 뒤 다시 추가해 주세요.";
             case "COMMISSION_BUSY": return "다른 기기를 추가하는 중이에요. 끝난 뒤 다시 시도해 주세요.";
             case "PAYLOAD_TOO_LARGE": return "보낸 내용이 너무 커요. 입력을 줄여 주세요.";
             case "INTERNAL_ERROR": return "서버에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.";
