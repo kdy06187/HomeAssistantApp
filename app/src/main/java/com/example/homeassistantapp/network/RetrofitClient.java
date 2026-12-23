@@ -11,6 +11,8 @@ import androidx.lifecycle.MutableLiveData;
 
 import java.util.concurrent.TimeUnit;
 
+import javax.net.SocketFactory;
+
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
@@ -116,6 +118,24 @@ public class RetrofitClient {
                 .readTimeout(10, TimeUnit.SECONDS)
                 .addInterceptor(new AuthInterceptor(() -> token))
                 .build();
+        return createSeparateApi(ip, port, okHttpClient);
+    }
+
+    /**
+     * 백그라운드 확인용 임시 클라이언트. 결과가 연결 배너에 영향을 주지 않는다.
+     * token이 null이면 인증 헤더 없이 보내고, socketFactory가 null이면 기본 네트워크를 쓴다.
+     */
+    public static HomeAssistantApi createAlertApi(String ip, String port, String token, SocketFactory socketFactory) {
+        OkHttpClient.Builder builder = new OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .callTimeout(30, TimeUnit.SECONDS)
+                .addInterceptor(new AuthInterceptor(() -> token));
+        if (socketFactory != null) builder.socketFactory(socketFactory);
+        return createSeparateApi(ip, port, builder.build());
+    }
+
+    private static HomeAssistantApi createSeparateApi(String ip, String port, OkHttpClient okHttpClient) {
         return new Retrofit.Builder()
                 .baseUrl("http://" + ip + ":" + port + "/")
                 .client(okHttpClient)
