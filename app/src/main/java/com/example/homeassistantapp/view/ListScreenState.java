@@ -1,7 +1,5 @@
 package com.example.homeassistantapp.view;
 
-import com.example.homeassistantapp.dto.Device;
-
 import java.util.List;
 
 /**
@@ -17,8 +15,8 @@ public enum ListScreenState {
     /** 첫 목록을 받지 못함 */
     LOAD_FAILED;
 
-    public static ListScreenState of(List<Device> devices, boolean lastLoadFailed) {
-        if (devices == null) return lastLoadFailed ? LOAD_FAILED : LOADING;
-        return devices.isEmpty() ? EMPTY : CONTENT;
+    public static ListScreenState of(List<?> items, boolean lastLoadFailed) {
+        if (items == null) return lastLoadFailed ? LOAD_FAILED : LOADING;
+        return items.isEmpty() ? EMPTY : CONTENT;
     }
 }
