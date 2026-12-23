@@ -49,10 +49,13 @@ public class CommissionScreenTest {
         assertEquals(CommissionScreen.Tone.SUCCESS, plain.tone);
         assertTrue(plain.body.contains("거실 플러그"));
         assertFalse(plain.body.contains("이어받"));
+        assertFalse(plain.body.contains("예약"));
         assertEquals(CommissionScreen.Action.DONE, plain.primary);
         assertNull(plain.elapsed);
 
-        assertTrue(CommissionScreen.of(running().succeeded(true), START).body.contains("이전 기록을 이어받았어요"));
+        String restored = CommissionScreen.of(running().succeeded(true), START).body;
+        assertTrue(restored.contains("이전 기록을 이어받았어요"));
+        assertTrue(restored.contains("예약을 확인해 주세요"));
     }
 
     @Test

@@ -42,7 +42,7 @@ public class DeviceRowTest {
         d.setScheduled("OFF", 45_000L);
         DeviceRow row = DeviceRow.of(d, 0L);
         assertEquals("약 45초 뒤 꺼짐", row.chipText);
-        assertEquals("꺼짐 예약, 약 50초 남음", row.chipDescription);
+        assertEquals("약 50초 뒤 꺼짐", row.chipDescription);
         assertEquals(DeviceStateLabel.Tone.WARNING, row.tone);
     }
 }

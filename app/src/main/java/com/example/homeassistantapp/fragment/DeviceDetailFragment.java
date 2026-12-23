@@ -14,8 +14,10 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.homeassistantapp.R;
 import com.example.homeassistantapp.dto.Device;
+import com.example.homeassistantapp.network.RetrofitClient;
 import com.example.homeassistantapp.view.HomeTile;
 import com.example.homeassistantapp.view.ScheduleTicker;
+import com.example.homeassistantapp.view.WeeklyScheduleLabel;
 import com.example.homeassistantapp.view.detail.ChartBars;
 import com.example.homeassistantapp.view.detail.ChartCard;
 import com.example.homeassistantapp.view.detail.DeviceInfo;
@@ -23,11 +25,14 @@ import com.example.homeassistantapp.view.detail.InfoCard;
 import com.example.homeassistantapp.view.detail.PowerCard;
 import com.example.homeassistantapp.view.detail.PowerPanel;
 import com.example.homeassistantapp.view.detail.StatusCard;
+import com.example.homeassistantapp.view.detail.WeeklyScheduleCard;
 import com.example.homeassistantapp.viewmodel.DeviceViewModel;
 import com.example.homeassistantapp.viewmodel.EnergyReading;
 import com.example.homeassistantapp.viewmodel.HistoryResult;
+import com.example.homeassistantapp.viewmodel.WeeklyScheduleViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.TimeZone;
 
@@ -37,6 +42,8 @@ public class DeviceDetailFragment extends Fragment {
     private static final String STATE_PERIOD = "chartPeriod";
 
     private DeviceViewModel viewModel;
+    private WeeklyScheduleViewModel weeklyViewModel;
+    private WeeklyScheduleCard weeklyCard;
     private String deviceId;
     private boolean closing;
     private PowerCard powerCard;
@@ -124,6 +131,12 @@ public class DeviceDetailFragment extends Fragment {
         });
         chartCard.select(period);
         chartCard.setVisible(false);
+        weeklyViewModel = WeeklyScheduleViewModel.of(requireActivity());
+        weeklyCard = new WeeklyScheduleCard(view.findViewById(R.id.cardWeeklySchedule),
+                () -> WeeklyScheduleListFragment.open(requireActivity(), deviceId), () -> weeklyViewModel.load());
+        weeklyViewModel.getSchedules().observe(getViewLifecycleOwner(), all -> bindWeekly());
+        weeklyViewModel.getLoadFailed().observe(getViewLifecycleOwner(), failed -> bindWeekly());
+        RetrofitClient.getConnectionState().observe(getViewLifecycleOwner(), weeklyViewModel::onConnection);
 
         viewModel.getDeviceList().observe(getViewLifecycleOwner(), devices -> {
             if (devices == null) return;
@@ -137,6 +150,8 @@ public class DeviceDetailFragment extends Fragment {
             statusCard.bind(HomeTile.of(device));
             ticker.update(isResumed() && device.getScheduledCommand() != null);
             infoCard.bind(DeviceInfo.of(device));
+            // 다음 실행의 "오늘·내일"이 화면을 켜 둔 동안 옛말이 되지 않게 한다.
+            bindWeekly();
             powerCard.setVisible(isMatter());
             chartCard.setVisible(isMatter());
             bindPower();
@@ -165,6 +180,7 @@ public class DeviceDetailFragment extends Fragment {
         powerCard = null;
         chartCard = null;
         statusCard = null;
+        weeklyCard = null;
         ticker.stop();
         super.onDestroyView();
     }
@@ -186,6 +202,7 @@ public class DeviceDetailFragment extends Fragment {
         super.onStart();
         started = true;
         updatePolling();
+        weeklyViewModel.load();
     }
 
     @Override
@@ -208,6 +225,11 @@ public class DeviceDetailFragment extends Fragment {
         } else {
             viewModel.stopDetailPolling();
         }
+    }
+
+    private void bindWeekly() {
+        weeklyCard.bind(WeeklyScheduleLabel.forDevice(weeklyViewModel.getSchedules().getValue(), deviceId),
+                Boolean.TRUE.equals(weeklyViewModel.getLoadFailed().getValue()), Instant.now());
     }
 
     private void bindPower() {

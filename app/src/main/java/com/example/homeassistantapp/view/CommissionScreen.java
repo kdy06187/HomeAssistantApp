@@ -74,7 +74,8 @@ public final class CommissionScreen {
             case SUCCEEDED:
                 return result(Tone.SUCCESS, "등록했어요",
                         quoted(status.deviceName) + " 기기를 목록에 추가했어요."
-                                + (status.restored ? " 이전 기록을 이어받았어요." : ""),
+                                + (status.restored ? " 이전 기록을 이어받았어요."
+                                + " 이전 예약이 있으면 다시 실행돼요. 예약을 확인해 주세요." : ""),
                         Action.DONE, "확인", Action.NONE, null);
             case FAILED:
                 return failed(status);

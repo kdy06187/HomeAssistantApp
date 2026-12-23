@@ -18,6 +18,8 @@ public class DeleteNoticeTest {
         assertTrue(msg.contains("연결도 끊겨서"));
         assertTrue(msg.contains("다시 추가해야 해요"));
         assertTrue(msg.contains("90일 동안 보관돼요"));
+        assertTrue(msg.contains("이 기기의 예약도 멈춰요"));
+        assertTrue(msg.contains("예약도 다시 실행돼요"));
     }
 
     @Test
